@@ -21,7 +21,7 @@ def route(**kwargs):
 
 def test_actual_processing_body_can_select_optional_repair():
     result=route()
-    assert result.text=='Could you rephrase that question?'
+    assert result.text=='Could you ask one short who, what, or where question?'
     assert result.metadata['expression_decision']['strategy']=='clarify'
     assert result.metadata['conversation_reply_plan']['answer_candidate'] is None
 

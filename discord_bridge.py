@@ -2500,7 +2500,8 @@ def process_inbound_message(msg) -> CommsResponse:
     try:
         from conversation_grounding import plan_conversation_reply, english_candidate_allowed
         dialogue_language_allowed = english_candidate_allowed(language_preference)
-        dialogue_plan = plan_conversation_reply(user_text, conversation_scene, discourse=incoming_discourse)
+        dialogue_plan = plan_conversation_reply(user_text, conversation_scene, discourse=incoming_discourse,
+            comprehension={"unmapped_words": symbolic_unknown})
     except Exception:
         logger.exception("Bounded conversational evidence planning failed.")
         dialogue_plan = {"status": "planning_unavailable", "answer_candidate": None, "clarification_candidate": None}

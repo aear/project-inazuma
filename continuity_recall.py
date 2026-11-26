@@ -7,6 +7,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import math
+import hashlib
+from itertools import islice
 from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping
@@ -17,6 +20,7 @@ from io_utils import atomic_write_json, load_json_dict
 
 
 SCHEMA = "ina.continuity_recall/V2"
+MAX_RELATIONSHIP_BYTES = 8 * 1024 * 1024
 MEMORY_TYPES = (
     "episodic", "semantic", "procedural", "emotional", "sensory",
     "social", "identity", "linguistic", "prospective", "external",
@@ -48,7 +52,7 @@ def _safe_unit(value: Any, default: float = 0.5) -> float:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
         number = default
-    return max(0.0, min(1.0, number))
+    return max(0.0, min(1.0, number)) if math.isfinite(number) else default
 
 
 def _distribution(rows: Iterable[Mapping[str, Any]], key: str) -> dict[str, int]:
@@ -88,8 +92,8 @@ def infer_memory_type(candidate: Mapping[str, Any]) -> str:
     if explicit in MEMORY_TYPES:
         return explicit
     text = " ".join(
-        [str(candidate.get("source") or ""), str(candidate.get("summary") or "")]
-        + [str(tag) for tag in candidate.get("tags", []) if tag is not None]
+        [str(candidate.get("source") or ""), str(candidate.get("summary") or "")[:2048]]
+        + [str(tag)[:80] for tag in islice(candidate.get("tags") or (), 12) if tag is not None]
     ).casefold()
     rules = (
         ("identity", ("identity", "self_model", "preference")),
@@ -138,22 +142,32 @@ class ContinuityRecallCoordinator:
         )
 
     def _normalise(self, candidate: Mapping[str, Any], cue_terms: set[str]) -> dict[str, Any]:
-        reference = _reference(candidate)
-        summary = " ".join(str(candidate.get("summary") or candidate.get("narrative") or "").split())[:420]
-        tags = [str(tag)[:80] for tag in candidate.get("tags", []) if tag is not None][:12]
+        tags = [str(tag)[:80] for tag in islice(candidate.get("tags") or (), 12) if tag is not None]
+        reference = _reference({**candidate, "tags": tags})
+        summary = " ".join(str(candidate.get("summary") or candidate.get("narrative") or "")[:2048].split())[:420]
         terms = _tokens(summary) | {term for tag in tags for term in _tokens(tag)}
         overlap = len(terms & cue_terms) / max(1, len(cue_terms))
-        confidence = _safe_unit(candidate.get("confidence", candidate.get("score", 0.5)) or 0.5)
+        confidence = _safe_unit(candidate.get("confidence", candidate.get("score", 0.5)))
+        raw_source = str(candidate.get("source") or "unknown")
+        source = raw_source if len(raw_source) <= 160 else raw_source[:127] + "#" + hashlib.sha256(raw_source.encode("utf-8")).hexdigest()[:24]
+        witness_key = "witness:" + hashlib.sha256(json.dumps(
+            {"source": raw_source, "id": reference.get("id"), "path": reference.get("path")},
+            sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+        reference_key = ("reference:" + hashlib.sha256(json.dumps(
+            {"id": reference.get("id"), "path": reference["path"]},
+            sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()) if reference.get("path") else witness_key
         return {
+            "witness_key": witness_key,
+            "reference_key": reference_key,
             "reference": reference,
-            "source": str(candidate.get("source") or "unknown")[:160],
+            "source": source,
             "memory_type": reference["kind"],
             "summary": summary,
             "tags": tags,
             "terms": terms,
             "source_confidence": round(confidence, 4),
             "recency": str(candidate.get("timestamp") or candidate.get("updated_at") or "")[:64],
-            "causal_references": [str(item) for item in candidate.get("causal_references", []) if item][:8],
+            "causal_references": [str(item) for item in islice(candidate.get("causal_references") or (), 8) if item],
             "cue_overlap": overlap,
             "original": dict(candidate),
         }
@@ -161,8 +175,11 @@ class ContinuityRecallCoordinator:
     def _relationship_support(self, row: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[float, list[dict[str, Any]]]:
         support = 0.0
         links = []
+        supported_witnesses = set()
         for other in rows:
-            if other is row or other["memory_type"] == row["memory_type"]:
+            if (other is row or other.get("reference_key") == row.get("reference_key")
+                or other.get("witness_conflict") or row.get("witness_conflict")
+                or other["memory_type"] == row["memory_type"]):
                 continue
             relation = TYPE_RELATIONSHIPS.get(frozenset((row["memory_type"], other["memory_type"])))
             if relation is None:
@@ -171,18 +188,43 @@ class ContinuityRecallCoordinator:
             causal = bool(set(row["causal_references"]) & set(other["causal_references"]))
             if not shared and not causal:
                 continue
+            if other.get("reference_key") in supported_witnesses:
+                continue
+            supported_witnesses.add(other.get("reference_key"))
             name, weight = relation
             support += weight
             links.append({
                 "from": row["reference"].get("id") or row["reference"].get("path"),
                 "to": other["reference"].get("id") or other["reference"].get("path"),
+                "from_witness": row.get("witness_key"), "to_witness": other.get("witness_key"),
                 "relation": name, "weight": weight, "shared_terms": shared[:6],
             })
         return min(0.35, support), links[:12]
 
     def arbitrate(self, cue: str, candidates: Iterable[Mapping[str, Any]], *, max_results: int = 6) -> dict[str, Any]:
-        cue_terms = _tokens(cue)
-        rows = [self._normalise(candidate, cue_terms) for candidate in candidates if isinstance(candidate, Mapping)][:64]
+        cue_terms = _tokens(str(cue)[:1000])
+        rows = []
+        by_witness = {}
+        duplicate_observations = 0
+        observations_admitted = 0
+        for candidate in islice(candidates, 64):
+            observations_admitted += 1
+            if not isinstance(candidate, Mapping):
+                continue
+            row = self._normalise(candidate, cue_terms)
+            prior_rows = by_witness.setdefault(row["witness_key"], [])
+            fields = ("witness_key", "reference", "source", "memory_type", "summary", "tags", "source_confidence", "recency", "causal_references")
+            if any(all(previous[key] == row[key] for key in fields) for previous in prior_rows):
+                duplicate_observations += 1
+                continue
+            prior_rows.append(row)
+            if len(prior_rows) > 1:
+                for variant in prior_rows:
+                    variant["witness_conflict"] = True
+            rows.append(row)
+        unresolved = [{"witness_key": key, "reference": group[0]["reference"],
+                       "source": group[0]["source"], "variant_count": len(group)}
+                      for key, group in by_witness.items() if len(group) > 1]
         all_links = []
         for row in rows:
             relationship_support, links = self._relationship_support(row, rows)
@@ -194,30 +236,32 @@ class ContinuityRecallCoordinator:
         limit = max(1, min(12, int(max_results)))
         selected: list[dict[str, Any]] = []
         seen_types: set[str] = set()
+        selected_witnesses = set()
         seen_sources: dict[str, int] = {}
         # First pass gives independent witness types a voice; second fills by score.
         for diversity_pass in (True, False):
             for row in rows:
-                if row in selected or len(selected) >= limit:
+                if row.get("witness_conflict") or row["reference_key"] in selected_witnesses or len(selected) >= limit:
                     continue
                 if diversity_pass and row["memory_type"] in seen_types:
                     continue
                 if seen_sources.get(row["source"], 0) >= 2:
                     continue
                 selected.append(row)
+                selected_witnesses.add(row["reference_key"])
                 seen_types.add(row["memory_type"])
                 seen_sources[row["source"]] = seen_sources.get(row["source"], 0) + 1
             if len(selected) >= limit:
                 break
 
         now = _now()
-        prior = load_json_dict(self.relationship_path)
+        prior = self.load_relationships()
         link_index: dict[tuple[str, str, str], dict[str, Any]] = {}
         for link in prior.get("links", []) if isinstance(prior.get("links"), list) else []:
             if isinstance(link, dict):
-                link_index[(str(link.get("from")), str(link.get("to")), str(link.get("relation")))] = dict(link)
+                link_index[(str(link.get("from_witness") or link.get("from")), str(link.get("to_witness") or link.get("to")), str(link.get("relation")))] = dict(link)
         for link in all_links:
-            key = (str(link.get("from")), str(link.get("to")), str(link.get("relation")))
+            key = (str(link.get("from_witness") or link.get("from")), str(link.get("to_witness") or link.get("to")), str(link.get("relation")))
             previous = link_index.get(key, {})
             merged = dict(link)
             merged.update(first_seen=previous.get("first_seen") or now, last_seen=now,
@@ -225,12 +269,18 @@ class ContinuityRecallCoordinator:
             link_index[key] = merged
 
         witnesses = prior.get("witnesses", {}) if isinstance(prior.get("witnesses"), dict) else {}
+        recorded_witnesses = set()
         for row in rows:
-            witness_id = str(row["reference"].get("id") or row["reference"].get("path"))
+            witness_id = row["witness_key"]
+            if witness_id in recorded_witnesses:
+                continue
+            recorded_witnesses.add(witness_id)
             previous = witnesses.get(witness_id, {}) if isinstance(witnesses.get(witness_id), dict) else {}
             witnesses[witness_id] = {
                 "reference": row["reference"], "source": row["source"],
-                "memory_type": row["memory_type"], "confidence": row["source_confidence"],
+                "memory_type": row["memory_type"],
+                "confidence": None if row.get("witness_conflict") else row["source_confidence"],
+                "unresolved_variants": bool(row.get("witness_conflict")),
                 "recency": row["recency"], "causal_references": row["causal_references"],
                 "first_seen": previous.get("first_seen") or now, "last_seen": now,
                 "observation_count": int(previous.get("observation_count", 0) or 0) + 1,
@@ -242,6 +292,12 @@ class ContinuityRecallCoordinator:
         selected_sources = _distribution(selected, "source")
         arbitration_summary = {
             "timestamp": now, "candidate_count": len(rows), "selected_count": len(selected),
+            "observations_admitted": observations_admitted,
+            "candidate_limit_reached": observations_admitted == 64,
+            "duplicate_observations": duplicate_observations,
+            "unresolved_witnesses": unresolved,
+            "independence_inferred_from_repetition": False,
+            "source_independence_verified": False,
             "candidate_memory_types": candidate_types, "selected_memory_types": selected_types,
             "candidate_sources": candidate_sources, "selected_sources": selected_sources,
             "candidate_type_diversity": _diversity(candidate_types),
@@ -262,14 +318,16 @@ class ContinuityRecallCoordinator:
             "bounds": {"candidates_per_recall": 64, "links": 512, "witnesses": 512, "recall_history": 64},
         }
         atomic_write_json(self.relationship_path, relationship_payload, indent=2, ensure_ascii=False)
-        return {"cue": str(cue)[:1000], "candidate_count": len(rows), "selected": selected, "relationships": relationship_payload}
+        return {"cue": str(cue)[:1000], "candidate_count": len(rows), "selected": selected,
+                "unresolved_witnesses": unresolved, "observations_admitted": observations_admitted,
+                "duplicate_observations": duplicate_observations, "relationships": relationship_payload}
 
     def _persist_action(self, plan_id: str, cycle_id: str, plan: Mapping[str, Any]) -> Path:
         path = self.actions_root / f"{plan_id}.json"
         selected = []
         for row in plan.get("selected", []):
             selected.append({key: row[key] for key in (
-                "reference", "source", "memory_type", "summary", "tags", "source_confidence",
+                "witness_key", "reference_key", "reference", "source", "memory_type", "summary", "tags", "source_confidence",
                 "recency", "causal_references", "cue_overlap", "relationship_support", "recall_score",
             )})
         atomic_write_json(path, {
@@ -323,7 +381,22 @@ class ContinuityRecallCoordinator:
         return self.experience_engine.record_choice(cycle_id, choice, evaluation=evaluation)
 
     def load_relationships(self) -> dict[str, Any]:
-        return load_json_dict(self.relationship_path)
+        try:
+            with self.relationship_path.open("rb") as handle:
+                raw = handle.read(MAX_RELATIONSHIP_BYTES + 1)
+        except FileNotFoundError:
+            if self.relationship_path.is_symlink():
+                raise OSError("continuity relationship ledger target is unavailable")
+            return {}
+        if len(raw) > MAX_RELATIONSHIP_BYTES:
+            raise ValueError("continuity relationship ledger exceeds its read budget")
+        payload = json.loads(raw.decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("continuity relationship ledger must be an object")
+        for key, kind in (("links", list), ("witnesses", dict), ("recall_history", list)):
+            if key in payload and not isinstance(payload[key], kind):
+                raise ValueError("continuity relationship ledger has an invalid structure")
+        return payload
 
 
 __all__ = ["SCHEMA", "MEMORY_TYPES", "TYPE_RELATIONSHIPS", "ContinuityRecallCoordinator", "infer_memory_type"]

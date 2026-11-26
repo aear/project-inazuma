@@ -99,6 +99,7 @@ class ConversationSceneBuffer:
                     "source_id": source_id,
                     "direction": "outbound" if raw.get("is_self") else "inbound",
                     "speaker": speaker,
+                    "speaker_backend_id": str(raw.get("author_id")) if raw.get("author_id") is not None else None,
                     "text": text,
                     "created_at": raw.get("created_at") or raw.get("timestamp"),
                     "is_self": bool(raw.get("is_self")),

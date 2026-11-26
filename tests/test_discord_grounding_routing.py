@@ -747,7 +747,7 @@ def test_unknown_input_does_not_use_irrelevant_emotion_or_lexicon_fallback(monke
     assert result.metadata["expression_decision"]["adapter_response_available"] is False
     assert result.metadata["expression_decision"]["adapter_rejection"] == "unmapped_input"
     assert result.metadata["adapter"] == "conversation_clarification"
-    assert result.text == "Could you rephrase that question?"
+    assert result.text == "What does “Better” mean here?"
 
 
 

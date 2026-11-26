@@ -2742,6 +2742,14 @@ _REGISTRY = {
         ModuleVersion("conversation_questions", "V1", "Pinned question punctuation and generic response scoring", lambda: __import__("benchmarks.benchmark_conversation_questions", fromlist=["assess"]).assess("V1")),
         ModuleVersion("conversation_questions", "V2", "Bounded question invitations, voluntary response preference and echo review", lambda: __import__("benchmarks.benchmark_conversation_questions", fromlist=["assess"]).assess("V2")),
     ),
+    "continuity_witness_reliability": (
+        ModuleVersion("continuity_witness_reliability", "V1", "Pinned continuity witness handling; offline fixtures", lambda: __import__("benchmarks.benchmark_continuity_witness_reliability", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("continuity_witness_reliability", "V2", "Bounded, distinct and failure-preserving witnesses; offline fixtures", lambda: __import__("benchmarks.benchmark_continuity_witness_reliability", fromlist=["assess"]).assess("V2")),
+    ),
+    "conversation_repair_specificity": (
+        ModuleVersion("conversation_repair_specificity", "V1", "Pinned generic question repair; offline fixtures", lambda: __import__("benchmarks.benchmark_conversation_repair_specificity", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("conversation_repair_specificity", "V2", "Measured mapping gaps and bounded public repair context; offline fixtures", lambda: __import__("benchmarks.benchmark_conversation_repair_specificity", fromlist=["assess"]).assess("V2")),
+    ),
     "linguistic_forms": (
         ModuleVersion("linguistic_forms", "V1", "Pinned morphology and selected-question limits; offline fixtures", lambda: __import__("benchmarks.benchmark_linguistic_forms", fromlist=["assess"]).assess("V1")),
         ModuleVersion("linguistic_forms", "V2", "Inflection, contractions and selected active questions; offline fixtures", lambda: __import__("benchmarks.benchmark_linguistic_forms", fromlist=["assess"]).assess("V2")),
@@ -2944,7 +2952,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "comms_question_repair", "linguistic_forms"} and spec.version == "V1" else
+                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

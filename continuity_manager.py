@@ -688,15 +688,16 @@ class ContinuityManager:
         max_anchors: int = 24,
         max_per_dimension: int = 4,
     ) -> Dict[str, object]:
-        selected: Dict[str, FragmentFingerprint] = {}
+        selected: Dict[Tuple[str, str], FragmentFingerprint] = {}
         dimension_anchors: Dict[str, List[str]] = {}
         for dimension in _MINIMUM_BOOT_ORDER:
             candidates = [fp for fp in fingerprints if dimension in fp.dimensions]
             anchor_ids = []
             for fp in candidates[:max_per_dimension]:
-                if fp.frag_hash not in selected and len(selected) >= max_anchors:
+                witness_identity = (fp.fragment_id, fp.relative_path or "")
+                if witness_identity not in selected and len(selected) >= max_anchors:
                     continue
-                selected.setdefault(fp.frag_hash, fp)
+                selected.setdefault(witness_identity, fp)
                 anchor_ids.append(fp.fragment_id)
             dimension_anchors[dimension] = anchor_ids
 
