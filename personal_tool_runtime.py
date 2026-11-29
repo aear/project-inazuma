@@ -41,6 +41,20 @@ def capability_catalog() -> dict[str, Any]:
         "voluntary": True,
         "automatic_trigger": False,
         "process_local": {
+            "private_reasoning": {
+                "entrypoint": "model_manager.open_private_reasoning",
+                "authority": "local voluntary code only",
+                "scope": "any chosen topic, action or decision; input-free initiation, linked chunks, private sketches and optional outcome-only access",
+                "operations": ["begin", "append", "deliberate", "read", "selection", "visualise", "forget", "close"],
+                "incoming_input_required": False,
+                "automatic_trigger": False,
+                "queue_supported": False,
+                "persistent": False,
+                "chunk_bytes_default": 131072,
+                "total_bytes_default": 4194304,
+                "max_chunks_default": 64,
+                "disclosure": "owner chooses none, selected parts, or all; no automatic display, delivery or action",
+            },
             "private_thinking": {
                 "entrypoint": "model_manager.open_private_thinking",
                 "authority": "local voluntary code only",
@@ -222,7 +236,7 @@ def request_personal_tool(
     command: Mapping[str, Any], *, child: str | None = None, code_authority: object | None = None,
 ) -> dict[str, Any]:
     """Queue one chosen command; callers must supply the action and content."""
-    if command.get("action") in {"private_thinking", "private_thought", "private_deliberation"}:
+    if command.get("action") in {"private_thinking", "private_thought", "private_deliberation", "private_reasoning", "private_reasoning_visualise"}:
         raise ValueError("private thinking is process-local; do not put contents in a durable queue")
     payload = dict(command)
     payload.setdefault("id", f"personal_tool_{datetime.now(timezone.utc).timestamp():.6f}")

@@ -4747,6 +4747,14 @@ def open_private_thinking(*, code_authority, max_bytes=256*1024):
     return PrivateThoughtSpace(code_authority=code_authority, max_bytes=max_bytes)
 
 
+def open_private_reasoning(*, code_authority, chunk_bytes=128*1024,
+                           total_bytes=4*1024*1024, max_chunks=64):
+    """Offer private chains/sketches for any chosen decision, with no input needed."""
+    from private_reasoning import PrivateReasoningSpace
+    return PrivateReasoningSpace(code_authority=code_authority, chunk_bytes=chunk_bytes,
+                                 total_bytes=total_bytes, max_chunks=max_chunks)
+
+
 def guide_thought_decision(
     options, guidance, *, evidence, context: Optional[CognitiveContext] = None,
     observations=(), goals=(), active_state=None, discourse=None, provenance=(),
