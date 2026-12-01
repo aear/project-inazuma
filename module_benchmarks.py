@@ -2758,6 +2758,18 @@ _REGISTRY = {
         ModuleVersion("comms_question_repair", "V1", "Pinned questions without general repair candidates; offline fixtures", lambda: __import__("benchmarks.benchmark_comms_question_repair", fromlist=["assess"]).assess("V1")),
         ModuleVersion("comms_question_repair", "V2", "Optional question repair with unchanged expression choices; offline fixtures", lambda: __import__("benchmarks.benchmark_comms_question_repair", fromlist=["assess"]).assess("V2")),
     ),
+    "conversation_interpretation": (
+        ModuleVersion("conversation_interpretation", "V1", "Pinned direct semantic parsing without a shared attribution/ambiguity boundary", lambda: __import__("benchmarks.benchmark_conversation_interpretation", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("conversation_interpretation", "V2", "Quoted scope, source roles, alternative intents and bounded referent repair", lambda: __import__("benchmarks.benchmark_conversation_interpretation", fromlist=["assess"]).assess("V2")),
+    ),
+    "history_exploration": (
+        ModuleVersion("history_exploration", "V1", "Recorded installed snapshot with startup/message-pressure reading; offline baseline required", lambda: __import__("benchmarks.benchmark_history_exploration", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("history_exploration", "V2", "One bounded page only after a selected exploration or explicit operator command", lambda: __import__("benchmarks.benchmark_history_exploration", fromlist=["assess"]).assess("V2")),
+    ),
+    "discord_history_consent": (
+        ModuleVersion("discord_history_consent", "V1", "Pinned history routes without exclusion enforcement or resume request", lambda: __import__("benchmarks.benchmark_discord_history_consent", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("discord_history_consent", "V2", "Bounded consent-filtered server history and source-preserving language surfaces", lambda: __import__("benchmarks.benchmark_discord_history_consent", fromlist=["assess"]).assess("V2")),
+    ),
     "private_reasoning": (
         ModuleVersion("private_reasoning", "V1", "Pinned single-state private workspace; no linked chains or private visual scene", lambda: __import__("benchmarks.benchmark_private_reasoning", fromlist=["assess"]).assess("V1")),
         ModuleVersion("private_reasoning", "V2", "Voluntary domain-neutral private chains, sketches and outcome-only access", lambda: __import__("benchmarks.benchmark_private_reasoning", fromlist=["assess"]).assess("V2")),
@@ -2956,7 +2968,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

@@ -175,8 +175,11 @@ def _question_repair(text, result, reason, scene=None, comprehension=None):
     """Offer a specific, bounded repair; do not infer word confusion or consent."""
     from conversation_repair import offer_question_repair
     supplied = comprehension if isinstance(comprehension, Mapping) else {}
+    interpreted = supplied.get('interpretation')
+    interpreted = interpreted if isinstance(interpreted, Mapping) else {}
     repair = offer_question_repair(text, scene, reason=reason,
-                                  unmapped_words=supplied.get('unmapped_words', ()))
+                                  unmapped_words=supplied.get('unmapped_words', ()),
+                                  unresolved_referents=interpreted.get('unresolved_referents', ()))
     return {**result, 'clarification_candidate': repair['candidate_text'],
             'repair_basis': repair['basis'], 'repair_diagnostic': repair}
 

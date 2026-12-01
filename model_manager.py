@@ -101,6 +101,7 @@ _DEFAULT_SELF_READ_SOURCE_CHOICES = {
     "books": True,
     "venv": False,
     "github_history": True,
+    "discord_history": True,
 }
 
 _MEMORY_GUARD_DEFAULTS = {
@@ -4747,6 +4748,12 @@ def open_private_thinking(*, code_authority, max_bytes=256*1024):
     return PrivateThoughtSpace(code_authority=code_authority, max_bytes=max_bytes)
 
 
+def interpret_conversation(text, *, discourse=None, source_reference="", mode="local_review"):
+    """Own-code interpretation of supplied content; no automatic reporting."""
+    from conversation_interpretation import interpret_utterance
+    return interpret_utterance(text, discourse=discourse, source_reference=source_reference, mode=mode)
+
+
 def open_private_reasoning(*, code_authority, chunk_bytes=128*1024,
                            total_bytes=4*1024*1024, max_chunks=64):
     """Offer private chains/sketches for any chosen decision, with no input needed."""
@@ -6906,6 +6913,19 @@ def _maybe_self_read():
         },
     }
     source_pick = _pick_self_read_source(meta_arbitration=arbitration if isinstance(arbitration, dict) else None)
+    if source_pick == "discord_history":
+        from history_exploration import request_history_exploration
+        from instruction_authority import LOCAL_VOLUNTARY_CODE_AUTHORITY
+        from config_layers import load_config as read_exploration_config
+        try:
+            result = request_history_exploration("read_one_page", config=read_exploration_config(),
+                        child=str(CHILD), code_authority=LOCAL_VOLUNTARY_CODE_AUTHORITY)
+        except Exception:
+            result = {"status": "deferred_storage"}
+        update_inastate("last_self_read_source", {"source": source_pick,
+                    "timestamp": datetime.fromtimestamp(now, timezone.utc).isoformat(),
+                    "outcome": result.get("status"), "subjective_desire_inferred": False})
+        return
     env = dict(os.environ)
     env[SELF_READ_FOCUS_ENV] = focus_hint["focus"]
     popen_kwargs = {"env": env}
@@ -9053,6 +9073,14 @@ def _update_self_read_exploration_opportunities():
         "Optional: glance at environment/venv files if something feels off.",
         venv_cues,
     )
+
+    from history_exploration import exploration_option
+    from config_layers import load_config as read_exploration_config
+    history_option = exploration_option(read_exploration_config())
+    if history_option["available"]:
+        add_option("discord_history", books_score,
+                   "Optional: one consent-filtered server-history page; defer or decline remain available.",
+                   books_cues)
 
     options.sort(key=lambda entry: entry["invitation"], reverse=True)
     timestamp = datetime.now(timezone.utc).isoformat()

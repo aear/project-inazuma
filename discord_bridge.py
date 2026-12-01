@@ -36,6 +36,7 @@ except ModuleNotFoundError as exc:
         ) from exc
     raise
 
+from discord_history import load_access_policy, metadata_allowed, text_allowed, read_server_history
 from comms_core import CommsCore, CommsResponse, load_secret
 from communicative_meaning import (
     build_conversation_examples, build_expression_cognition_event,
@@ -472,6 +473,16 @@ def extract_symbolic_history_alignments(text: str) -> list[tuple[str, str]]:
 def format_history_review_result(result: dict) -> str:
     """Summarize reviewed work without making an empty unseen count look idle."""
     payload = result if isinstance(result, dict) else {}
+    if str(payload.get("status", "")).startswith("deferred"):
+        return "History review deferred; access, consent policy, or resources are unavailable. No completed read is claimed."
+    if payload.get("server_history"):
+        return (
+            "Server history page finished: "
+            f"{int(payload.get('new_messages', 0) or 0)} admitted, "
+            f"{int(payload.get('excluded_messages', 0) or 0)} skipped, "
+            f"{int(payload.get('failed_channels', 0) or 0)} channel failures. "
+            "Saved position retained; this is a bounded page, not the whole server."
+        )
     message = (
         "History review complete: "
         f"{int(payload.get('revisited_messages', 0) or 0)} revisited, "
@@ -2237,6 +2248,15 @@ def process_inbound_message(msg) -> CommsResponse:
     conversation_scene = {**conversation_scene, "discourse": incoming_discourse}
     metadata["conversation_scene"] = conversation_scene
     metadata["self_name_context"] = name_context
+    from conversation_interpretation import interpret_utterance
+    try:
+        interpretation = interpret_utterance(user_text, discourse=incoming_discourse,
+                            source_reference=str(getattr(msg, "id", "") or ""), mode="conversation")
+    except Exception as exc:
+        interpretation = {"schema": "ina.conversation_interpretation/V1", "status": "unavailable",
+                          "error_type": type(exc).__name__, "instruction_authority": "none",
+                          "truth_certified": False, "automatic_response": False, "outward_text": None}
+    metadata["conversation_interpretation"] = interpretation
     english_support = discord_english_support(
         user_text, stage="incoming", discourse=incoming_discourse,
         language_preference=language_preference,
@@ -2343,6 +2363,14 @@ def process_inbound_message(msg) -> CommsResponse:
         },
         "vision": vision_context,
     }
+    symbolic_context["conversation_interpretation"] = interpretation
+    if isinstance(interpretation.get("semantic_event"), dict):
+        symbolic_context["semantic_event"] = interpretation["semantic_event"]
+        symbolic_context["discourse"] = incoming_discourse
+    elif interpretation.get("status") in {"unresolved_quotation", "quote_budget_exceeded"}:
+        symbolic_context["semantic_event"] = {"version": 2, "events": [], "incomplete": True,
+                        "source_text": user_text, "speech_act": {}, "referent_uncertainty": {},
+                        "construction_features": []}
     try:
         symbolic = generate_symbolic_reply_from_text(
             symbolic_input,
@@ -2958,6 +2986,64 @@ class InaDiscordClient(discord.Bot):
                 self._storage_notice_after = now + 60.0
             return default
 
+    async def _text_recording_allowed(self, message):
+        policy = await self._storage_call(load_access_policy, load_root_config(), default=None)
+        if policy is None or not metadata_allowed(message, policy):
+            return False
+        return text_allowed(message.content or "", policy)
+
+    async def _start_requested_history_read(self):
+        policy = await self._storage_call(load_access_policy, load_root_config(), default=None)
+        if (not policy or not policy["available"] or not policy["enabled"] or
+                policy.get("choice_only", True) or not policy["request_id"]):
+            return False
+        state = await self._storage_call(get_inastate, "discord_language_review", default={"_unavailable": True})
+        if isinstance(state, dict) and state.get("_unavailable"):
+            return False
+        if not isinstance(state, dict):
+            state = {}
+        if state.get("history_request_completed") == policy["request_id"]:
+            return False
+        if self._language_review_task and not self._language_review_task.done():
+            return False
+        async def requested_pass():
+            result = await self._run_language_review()
+            if result.get("status") in {"complete", "partial"}:
+                latest = await asyncio.to_thread(get_inastate, "discord_language_review")
+                latest = dict(latest) if isinstance(latest, dict) else {}
+                latest["history_request_completed"] = policy["request_id"]
+                await asyncio.to_thread(update_inastate, "discord_language_review", latest)
+        self._language_review_task = asyncio.create_task(requested_pass())
+        return True
+
+    async def _consume_history_exploration_choice(self):
+        if self._language_review_task and not self._language_review_task.done():
+            return False
+        from history_exploration import claim_history_choice, valid_choice
+        config = load_root_config()
+        record = await self._storage_call(claim_history_choice, config, self.child, default=None)
+        if record is None:
+            return False
+        policy = await self._storage_call(load_access_policy, config, default=None)
+        if not policy or not policy["available"] or not policy["enabled"]:
+            await self._storage_call(update_inastate, "discord_history_exploration_last_result",
+                {"status": "deferred_policy", "read_started": False})
+            return False
+        if not valid_choice(record, policy):
+            return False
+        if record["choice"] != "read_one_page":
+            await self._storage_call(update_inastate, "discord_history_exploration_last_result",
+                {"choice": record["choice"], "id": record["id"], "read_started": False})
+            return True
+        async def chosen_pass():
+            result = await self._run_language_review(force=True)
+            await self._storage_call(update_inastate, "discord_history_exploration_last_result",
+                {"choice": "read_one_page", "id": record["id"],
+                 "source": "ina_voluntary_choice", "status": result.get("status"),
+                 "read_started": result.get("server_history") is True})
+        self._language_review_task = asyncio.create_task(chosen_pass())
+        return True
+
     async def _social_flags(self, user_id):
         # Owner authority is already configured; don't make it wait for a map
         # lookup that cannot add necessary authority for this decision.
@@ -3074,10 +3160,15 @@ class InaDiscordClient(discord.Bot):
         limit = _coerce_positive_int(cfg.get("history_context_limit", 12), 12)
         limit = min(limit, 50)
         turns = []
+        policy = await self._storage_call(load_access_policy, load_root_config(), default=None)
+        if policy is None or not policy["available"]:
+            return turns
         try:
             async for prior in message.channel.history(limit=limit, before=message, oldest_first=False):
+                if not metadata_allowed(prior, policy):
+                    continue
                 content = (prior.content or "").strip()
-                if not content:
+                if not content or not text_allowed(content, policy):
                     continue
                 turns.append({
                     "message_id": str(prior.id),
@@ -3138,6 +3229,7 @@ class InaDiscordClient(discord.Bot):
             self._typed_outbox_task = asyncio.create_task(self._watch_typed_outbox())
         if getattr(self, "_io_pressure_task", None) is None:
             self._io_pressure_task = asyncio.create_task(self._watch_io_pressure())
+        # Available history is an exploration option, never a startup assignment.
         await self._start_language_review_if_ready()
 
     async def on_voice_state_update(self, member, before, after) -> None:
@@ -3210,6 +3302,8 @@ class InaDiscordClient(discord.Bot):
 
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
         """Record and process meaningful Discord message edits."""
+        if not await self._text_recording_allowed(after):
+            return
         if (before.content or "") == (after.content or ""):
             return
         if self.user and after.author.id == self.user.id:
@@ -3260,6 +3354,8 @@ class InaDiscordClient(discord.Bot):
         )
 
     async def on_message(self, message: discord.Message) -> None:
+        if not await self._text_recording_allowed(message):
+            return
         # Never loop on Ina's own posts. RP proxy/webhook bots may be readable.
         if self.user and message.author.id == self.user.id:
             return
@@ -4502,6 +4598,9 @@ class InaDiscordClient(discord.Bot):
             flush_request = None
             sleep_sec = 3
             try:
+                # Dispatch a queued choice through the existing transport loop;
+                # elapsed time alone never creates a reading decision.
+                await self._consume_history_exploration_choice()
                 # Both helpers below perform synchronous disk I/O. In
                 # particular, an outbox flush may wait on inastate.lock, which
                 # is also used by the memory graph. Keep all of it off the
@@ -4601,6 +4700,9 @@ class InaDiscordClient(discord.Bot):
         policy = get_language_review_policy()
         if not policy["enabled"]:
             return False
+        access = await self._storage_call(load_access_policy, load_root_config(), default=None)
+        if not access or not access["available"] or (access["enabled"] and access.get("choice_only", True)):
+            return False
         if self._language_review_task and not self._language_review_task.done():
             return False
 
@@ -4669,8 +4771,8 @@ class InaDiscordClient(discord.Bot):
 
         latest_raw = await asyncio.to_thread(get_inastate, "discord_language_review")
         latest = dict(latest_raw) if isinstance(latest_raw, dict) else state
-        if result.get("status") == "deferred_memory_pressure":
-            latest["status"] = "deferred_memory_pressure"
+        if str(result.get("status", "")).startswith("deferred"):
+            latest["status"] = result["status"]
         else:
             now = time.time()
             try:
@@ -4704,6 +4806,8 @@ class InaDiscordClient(discord.Bot):
                     "forced": bool(force),
                 }
             )
+        if "history_channel_position" in result:
+            latest["history_channel_position"] = result["history_channel_position"]
         await asyncio.to_thread(update_inastate, "discord_language_review", latest)
         return result
 
@@ -4727,6 +4831,11 @@ class InaDiscordClient(discord.Bot):
 
         raw_state = await asyncio.to_thread(get_inastate, "discord_language_review")
         review_state = dict(raw_state) if isinstance(raw_state, dict) else {}
+        access = await asyncio.to_thread(load_access_policy, load_root_config())
+        if not access["available"]:
+            return {"status": "deferred_consent_policy", "new_messages": 0, "alignments": 0}
+        if access["enabled"]:
+            return await read_server_history(self, access, review_state, limit=limit, review=review_text_evidence)
         cursors = review_state.get("history_cursors")
         cursors = dict(cursors) if isinstance(cursors, dict) else {}
         next_cursors = dict(cursors)
@@ -4769,7 +4878,10 @@ class InaDiscordClient(discord.Bot):
             newest_seen = cursor
             channel_messages = 0
             try:
-                async for msg in channel.history(limit=limit, oldest_first=True):
+                history_kwargs = {"limit": limit, "oldest_first": True}
+                if cursor and not force_history:
+                    history_kwargs["after"] = discord.Object(id=cursor)
+                async for msg in channel.history(**history_kwargs):
                     try:
                         message_id = int(msg.id)
                     except (TypeError, ValueError):
@@ -4779,8 +4891,10 @@ class InaDiscordClient(discord.Bot):
                         continue
                     if not already_reviewed:
                         newest_seen = max(newest_seen, message_id)
+                    if not metadata_allowed(msg, access):
+                        continue
                     content = (msg.content or "").strip()
-                    if not content:
+                    if not content or not text_allowed(content, access):
                         continue
                     is_ina = bool(self.user and msg.author.id == self.user.id)
                     parsed_message = parse_symbolic_history_message(content)

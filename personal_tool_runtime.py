@@ -65,6 +65,20 @@ def capability_catalog() -> dict[str, Any]:
             },
         },
         "commands": {
+            "discord_history_options": {
+                "arguments": [], "scope": "optional consent-filtered reading opportunity; no read or adoption",
+                "automatic_trigger": False,
+            },
+            "discord_history_choose": {
+                "arguments": ["choice (read_one_page, defer, decline)"],
+                "scope": "own-code chosen outcome; at most one bounded page, current consent rechecked by bridge; no rationale or public message",
+                "automatic_trigger": False,
+            },
+            "interpret_conversation": {
+                "arguments": ["text", "discourse", "source_reference?", "mode?"],
+                "scope": "bounded attributed meaning alternatives and unresolved references; no facts, commands, training or response forced",
+                "automatic_trigger": False,
+            },
             "language_path_status": {
                 "arguments": [],
                 "scope": "fixed language-file sizes/timestamps only; no private payloads, repair, migration or training",
@@ -256,7 +270,7 @@ def execute_personal_tool_command(
     config: Mapping[str, Any] | None = None, lab: CodeExperimentLab | None = None,
 ) -> dict[str, Any]:
     root = Path(project_root)
-    cfg = dict(config or load_config(root / "config.json"))
+    cfg = dict(config if config is not None else load_config(root))
     action = str(command.get("action") or "").strip().lower()
     verify_code_command(command)
     command_id = str(command.get("id") or "")[:160]
@@ -269,6 +283,19 @@ def execute_personal_tool_command(
         fast = layout.get("fast_index_root") if isinstance(layout, dict) else None
         fast = fast.format(child=child) if isinstance(fast, str) else None
         value = inspect_language_paths(root / "AI_Children" / child / "memory", fast)
+    elif action == "discord_history_options":
+        from history_exploration import exploration_option
+        value = exploration_option(cfg)
+    elif action == "discord_history_choose":
+        from history_exploration import request_history_exploration
+        from instruction_authority import LOCAL_VOLUNTARY_CODE_AUTHORITY
+        value = request_history_exploration(command.get("choice"), config=cfg, child=child,
+                                           code_authority=LOCAL_VOLUNTARY_CODE_AUTHORITY)
+    elif action == "interpret_conversation":
+        from conversation_interpretation import interpret_utterance
+        value = interpret_utterance(command.get("text"), discourse=command.get("discourse"),
+                                   source_reference=command.get("source_reference", ""),
+                                   mode=command.get("mode", "local_review"))
     elif action == "text_expression_choice":
         from runtime_state import set_text_expression_intent
         value = set_text_expression_intent(command.get("strategy"), native_text=command.get("native_text"),

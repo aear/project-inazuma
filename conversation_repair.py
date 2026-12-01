@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import re
 
 _WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?",re.UNICODE)
-_SKIP = {'a','an','the','i','you','ya','your','me','my','we','it','is','are','was','be',
+_SKIP = {'he','she','they','them','him','her','his','its','their','a','an','the','i','you','ya','your','me','my','we','it','is','are','was','be',
          'to','of','in','and','or','that','this','what','who','where','when','why','how',
          'which','word','words','could','would','can','do','does','did'}
 _GENERIC = 'Could you rephrase that question?'
@@ -28,6 +28,7 @@ def _public_english(text):
 def _is_repair(text):
     return (text in {_GENERIC,_STRUCTURE,_LIMIT,_WORD_REPORT,_CHANGE,
                      'Could you give me more context for that question?'}
+            or bool(re.fullmatch(r'Who or what does “[^”\n]{1,32}” refer to here\?', text))
             or bool(re.fullmatch(r"(?:What does|Could you use) “[^”\n]{1,40}” (?:mean here\?|in one short example\?)",text)))
 
 
@@ -57,7 +58,7 @@ def _recent_own_repairs(scene):
     return repairs
 
 
-def offer_question_repair(text, scene, *, reason, unmapped_words=()):
+def offer_question_repair(text, scene, *, reason, unmapped_words=(), unresolved_referents=()):
     """Return a candidate/diagnostic only; never send, learn, or authorize."""
     result={'schema':'ina.conversation_repair/V1','candidate_text':None,
             'basis':reason,'unmapped_terms':[],'automatic_expression':False,
@@ -87,6 +88,16 @@ def offer_question_repair(text, scene, *, reason, unmapped_words=()):
         candidate='What does “'+word+'” mean here?'
         if candidate in prior:candidate='Could you use “'+word+'” in one short example?'
         basis='unmapped_or_unconfirmed_input_word'
+    elif (not prior and isinstance(unresolved_referents, (list, tuple))
+          and any(isinstance(r, Mapping) and isinstance(r.get('surface'), str)
+                  and r['surface'].casefold() in visible_words
+                  and r['surface'].casefold() in {'you','your','he','she','it','they','them','this','that','her','him','his','its','their'}
+                  for r in unresolved_referents[:16])):
+        ref = next(r['surface'] for r in unresolved_referents[:16]
+                   if isinstance(r, Mapping) and isinstance(r.get('surface'), str)
+                   and r['surface'].casefold() in visible_words
+                   and r['surface'].casefold() in {'you','your','he','she','it','they','them','this','that','her','him','his','its','their'})
+        candidate='Who or what does “'+ref+'” refer to here?';basis='unresolved_input_referent'
     elif re.search(r'\b(?:upgrade|change|improve|shutdown|reboot)\b',text,re.I):
         candidate=_CHANGE;basis='proposed_change_needs_specification'
     elif prior:

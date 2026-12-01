@@ -10,7 +10,7 @@ BASELINE='1f5293506dc87c3f1592e7d26b923c58545a7757'
 
 def handler_class(source, *, release=None, trusted=False, failed=False):
     original=ast.parse(source);client=next(n for n in original.body if isinstance(n,ast.ClassDef) and n.name=='InaDiscordClient')
-    names={'on_message','on_message_edit','_storage_call','_social_flags','_application_allowed_async','_application_command_allowed','_ingest_image_attachments','_invite_someone_to_empty_voice'}
+    names={'on_message','on_message_edit','_storage_call','_social_flags','_text_recording_allowed','_application_allowed_async','_application_command_allowed','_ingest_image_attachments','_invite_someone_to_empty_voice'}
     nodes=[n for n in client.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name in names]
     shell=ast.parse('from __future__ import annotations\nclass Harness: pass\n');shell.body[1].body=nodes
     calls=[]
@@ -21,7 +21,8 @@ def handler_class(source, *, release=None, trusted=False, failed=False):
         return trusted
     def read(*a,**k):
         check();return []
-    env={'asyncio':asyncio,'time':time,'logger':logging.getLogger('storage_fixture'),
+    from discord_history import load_access_policy, metadata_allowed, text_allowed
+    env={'load_access_policy':load_access_policy,'metadata_allowed':metadata_allowed,'text_allowed':text_allowed,'asyncio':asyncio,'time':time,'logger':logging.getLogger('storage_fixture'),
          'BoundedDiscordStorage':BoundedDiscordStorage,'StorageUnavailable':StorageUnavailable,
          'SAKURA_USER_ID':1,'get_discord_config':lambda:{},'load_root_config':lambda:{},
          'is_owner_friend':check,'is_high_trust':lambda *a,**k:False,'load_social_map':read,
