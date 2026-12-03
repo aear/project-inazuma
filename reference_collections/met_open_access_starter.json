@@ -1,0 +1,919 @@
+{
+  "schema": "ina.public_image_collection/V1",
+  "collection": "Met Open Access starter subset",
+  "retrieved_at": "2026-12-03T14:12:34.574174+00:00",
+  "rights_source": "https://www.metmuseum.org/hubs/open-access",
+  "api_docs": "https://metmuseum.github.io/",
+  "scope": "32-item target, bounded eight-query subset; not representative or complete; voluntary reference only, no automatic training",
+  "items": [
+    {
+      "objectID": 340468,
+      "isPublicDomain": true,
+      "title": "Landscape (recto); Landscape (verso)",
+      "artistDisplayName": "Perugino (Pietro di Cristoforo Vannucci)",
+      "objectDate": "1489–90",
+      "medium": "Brush and brown wash, highlighted with white gouache, on gray-green prepared paper (recto); pen and brown ink on unprepared off-white paper (verso)",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Drawing",
+      "tags": [
+        {
+          "term": "Landscapes",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132294",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q191163"
+        }
+      ],
+      "creditLine": "Purchase, Lila Acheson Wallace Gift, 1993",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/340468",
+      "metadataDate": "2026-07-14T04:54:28.097Z",
+      "file": "met_340468.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/340468",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP811071.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/DP811071.jpg",
+      "sha256": "1329a5f4c6f70c5805c0db6c04827d8a55b2180eb2f9592e185549614d5a9dbd",
+      "size_bytes": 69190,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "landscape"
+    },
+    {
+      "objectID": 10181,
+      "isPublicDomain": true,
+      "title": "Landscape",
+      "artistDisplayName": "Ralph Albert Blakelock",
+      "objectDate": "1885–95",
+      "medium": "Oil on canvas",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Painting",
+      "tags": [
+        {
+          "term": "Landscapes",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132294",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q191163"
+        },
+        {
+          "term": "Trees",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132410",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q10884"
+        }
+      ],
+      "creditLine": "Gift of the nieces of Harmon W. Hendricks, 1929",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/10181",
+      "metadataDate": "2026-03-31T09:41:00.23Z",
+      "file": "met_10181.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/10181",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/ap29.35.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/ap29.35.jpg",
+      "sha256": "892121a91cd0646c843e1abc2dd895473ff4832ece0dec705b85641e2373c7fc",
+      "size_bytes": 123337,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "landscape"
+    },
+    {
+      "objectID": 359362,
+      "isPublicDomain": true,
+      "title": "Landscape",
+      "artistDisplayName": "Edgar Degas",
+      "objectDate": "1892",
+      "medium": "Monotype in oil colors, heightened with pastel",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Print",
+      "tags": [
+        {
+          "term": "Landscapes",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132294",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q191163"
+        }
+      ],
+      "creditLine": "Purchase, Mr. and Mrs. Richard J. Bernhard Gift, 1972",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/359362",
+      "metadataDate": "2025-10-25T04:51:59.88Z",
+      "file": "met_359362.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/359362",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP815958.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/DP815958.jpg",
+      "sha256": "4917609c38aa17d2d6f40b7415a39cdd413aa477b185ec92af437b1615de1eb9",
+      "size_bytes": 88913,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "landscape"
+    },
+    {
+      "objectID": 335112,
+      "isPublicDomain": true,
+      "title": "Landscape",
+      "artistDisplayName": "Gillis van Coninxloo",
+      "objectDate": "late 16th, early 17th century",
+      "medium": "Pen and brown ink, with green and blue watercolor, heightened with bodycolor",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Drawing",
+      "tags": [
+        {
+          "term": "Buildings",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300004789",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q41176"
+        },
+        {
+          "term": "Hills",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300008777",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q54050"
+        },
+        {
+          "term": "Landscapes",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132294",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q191163"
+        },
+        {
+          "term": "Trees",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132410",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q10884"
+        }
+      ],
+      "creditLine": "Gift of Cornelius Vanderbilt, 1880",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/335112",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_335112.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/335112",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP801186.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/DP801186.jpg",
+      "sha256": "cac087924c4eb72918993bd6cfbcfeb882fbd0dc4ed97a56787dd10a30ea416a",
+      "size_bytes": 74727,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "landscape"
+    },
+    {
+      "objectID": 394043,
+      "isPublicDomain": true,
+      "title": "Flowers",
+      "artistDisplayName": "Jean Pillement",
+      "objectDate": "n.d.",
+      "medium": "Oil on brown paper",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Drawing",
+      "tags": [
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        },
+        {
+          "term": "Leaves",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300011892",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q33971"
+        }
+      ],
+      "creditLine": "The Lesley and Emma Sheafer Collection, Bequest of Emma A. Sheafer, 1973",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/394043",
+      "metadataDate": "2020-09-16T18:35:19.457Z",
+      "file": "met_394043.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/394043",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/1934.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/1934.jpg",
+      "sha256": "b2dffd84e434f025d9f509cbe05009eb3717b4e4a64ec8ff9b67429560847570",
+      "size_bytes": 69175,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "flowers"
+    },
+    {
+      "objectID": 242768,
+      "isPublicDomain": true,
+      "title": "Necklace flowers",
+      "artistDisplayName": "",
+      "objectDate": "",
+      "medium": "Gold",
+      "culture": "Cypriot",
+      "department": "Greek and Roman Art",
+      "objectName": "Necklace flowers",
+      "tags": [
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        }
+      ],
+      "creditLine": "The Cesnola Collection, Purchased by subscription, 1874–76",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/242768",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_242768.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/242768",
+      "source_image": "https://images.metmuseum.org/CRDImages/gr/web-large/sf74513333-35.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/gr/original/sf74513333-35.jpg",
+      "sha256": "b4221918e70bc84fe066cdc629f8001d03c4a089c976a7abad144a34eae9e168",
+      "size_bytes": 36661,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "flowers"
+    },
+    {
+      "objectID": 242767,
+      "isPublicDomain": true,
+      "title": "Necklace flowers",
+      "artistDisplayName": "",
+      "objectDate": "",
+      "medium": "Gold",
+      "culture": "Cypriot",
+      "department": "Greek and Roman Art",
+      "objectName": "Necklace flowers",
+      "tags": [
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        }
+      ],
+      "creditLine": "The Cesnola Collection, Purchased by subscription, 1874–76",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/242767",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_242767.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/242767",
+      "source_image": "https://images.metmuseum.org/CRDImages/gr/web-large/sf74513333-35.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/gr/original/sf74513333-35.jpg",
+      "sha256": "b4221918e70bc84fe066cdc629f8001d03c4a089c976a7abad144a34eae9e168",
+      "size_bytes": 36661,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "flowers"
+    },
+    {
+      "objectID": 438031,
+      "isPublicDomain": true,
+      "title": "Summer Flowers",
+      "artistDisplayName": "Henri Fantin-Latour",
+      "objectDate": "1880",
+      "medium": "Oil on canvas",
+      "culture": "",
+      "department": "European Paintings",
+      "objectName": "Painting",
+      "tags": [
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        },
+        {
+          "term": "Still Life",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300015638",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q170571"
+        }
+      ],
+      "creditLine": "Gift of Susan S. Dillon, 1997",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/438031",
+      "metadataDate": "2026-10-06T04:59:37.62Z",
+      "file": "met_438031.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/438031",
+      "source_image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT4204.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ep/original/DT4204.jpg",
+      "sha256": "d8452327f1681f8a26f0cd6ca5498a418fd4788f4b6eb29027bd7d01e38d4870",
+      "size_bytes": 132079,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "flowers"
+    },
+    {
+      "objectID": 12536,
+      "isPublicDomain": true,
+      "title": "Birds",
+      "artistDisplayName": "Wilhelm Schimmel",
+      "objectDate": "1865–90",
+      "medium": "White pine, painted",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Sculpture",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        }
+      ],
+      "creditLine": "Gift of Mrs. Robert W. de Forest, 1933",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/12536",
+      "metadataDate": "2026-08-05T04:49:31.513Z",
+      "file": "met_12536.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/12536",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/97321.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/97321.jpg",
+      "sha256": "300e6dc650d124557af59e8467dd9914785ecad686eda5ee03557b9e870333b7",
+      "size_bytes": 48022,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "birds"
+    },
+    {
+      "objectID": 12535,
+      "isPublicDomain": true,
+      "title": "Birds",
+      "artistDisplayName": "Wilhelm Schimmel",
+      "objectDate": "1865–90",
+      "medium": "White pine, painted",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Sculpture",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        }
+      ],
+      "creditLine": "Gift of Mrs. Robert W. de Forest, 1933",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/12535",
+      "metadataDate": "2026-08-05T04:49:31.513Z",
+      "file": "met_12535.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/12535",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/97320.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/97320.jpg",
+      "sha256": "db34a655c8a8f7c7bd5489d06b9d9695ca8e84888a61a8bf5db3b9df1fc41eab",
+      "size_bytes": 62920,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "birds"
+    },
+    {
+      "objectID": 75158,
+      "isPublicDomain": true,
+      "title": "Birds",
+      "artistDisplayName": "Shibata Zeshin",
+      "objectDate": "late 19th century",
+      "medium": "Fan painting mounted as album leaf; tempera on paper",
+      "culture": "Japan",
+      "department": "Asian Art",
+      "objectName": "Album leaf",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        }
+      ],
+      "creditLine": "Purchase, Gifts, Bequests, and Funds from various donors, by exchange, 1952",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/75158",
+      "metadataDate": "2025-09-30T04:51:13.59Z",
+      "file": "met_75158.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/75158",
+      "source_image": "https://images.metmuseum.org/CRDImages/as/web-large/DP205581.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/as/original/DP205581.jpg",
+      "sha256": "e6e282f2c4306336fcd0af0437244ae66c99e970d295adde2c6734245daba718",
+      "size_bytes": 75124,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "birds"
+    },
+    {
+      "objectID": 75162,
+      "isPublicDomain": true,
+      "title": "Birds",
+      "artistDisplayName": "Shibata Zeshin",
+      "objectDate": "late 19th century",
+      "medium": "Fan painting mounted as album leaf; tempera on paper",
+      "culture": "Japan",
+      "department": "Asian Art",
+      "objectName": "Album leaf",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        }
+      ],
+      "creditLine": "Purchase, Gifts, Bequests, and Funds from various donors, by exchange, 1952",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/75162",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_75162.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/75162",
+      "source_image": "https://images.metmuseum.org/CRDImages/as/web-large/DP205585.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/as/original/DP205585.jpg",
+      "sha256": "9f4f2de052dec6a539c401d4549cc29cf38d856675dfa3f65dd5da68496d3e00",
+      "size_bytes": 69780,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "birds"
+    },
+    {
+      "objectID": 380202,
+      "isPublicDomain": true,
+      "title": "",
+      "artistDisplayName": "Brewster & Co.",
+      "objectDate": "ca. 1870",
+      "medium": "Pen and black ink, watercolor and gouache with gum arabic",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Drawing",
+      "tags": [
+        {
+          "term": "Carriages",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300185335",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q235356"
+        }
+      ],
+      "creditLine": "Gift of William Brewster, 1923",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/380202",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_380202.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/380202",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP877242.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/DP877242.jpg",
+      "sha256": "f712483683eb3c8af88bd8d9969eca0979fdc4eeaebe74ca76694f19d473f8fc",
+      "size_bytes": 56044,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "drawing"
+    },
+    {
+      "objectID": 3408,
+      "isPublicDomain": true,
+      "title": "Drawing",
+      "artistDisplayName": "",
+      "objectDate": "1822",
+      "medium": "Watercolor on paper",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Drawing, Fraktur",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        },
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        }
+      ],
+      "creditLine": "Gift of Mrs. Robert W. de Forest, 1933",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/3408",
+      "metadataDate": "2026-08-05T04:49:31.513Z",
+      "file": "met_3408.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/3408",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/97218.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/97218.jpg",
+      "sha256": "e1316ce6934520882ad998947943a937c65e56d77d61f8078d2ed00db666147b",
+      "size_bytes": 92749,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "drawing"
+    },
+    {
+      "objectID": 5489,
+      "isPublicDomain": true,
+      "title": "Drawing",
+      "artistDisplayName": "",
+      "objectDate": "ca. 1800",
+      "medium": "Watercolor on paper",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Drawing, Fraktur",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        },
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        }
+      ],
+      "creditLine": "Gift of Mrs. Robert W. de Forest, 1933",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/5489",
+      "metadataDate": "2026-08-05T04:49:31.513Z",
+      "file": "met_5489.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/5489",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/97216.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/97216.jpg",
+      "sha256": "00a92ff3b640fe4646a554396ccf5f6178c1a6783812b7ab974fe005f9488377",
+      "size_bytes": 96213,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "drawing"
+    },
+    {
+      "objectID": 548065,
+      "isPublicDomain": true,
+      "title": "Drawing",
+      "artistDisplayName": "",
+      "objectDate": "664–610 BCE",
+      "medium": "Limestone, varnish",
+      "culture": "",
+      "department": "Egyptian Art",
+      "objectName": "Relief, Tomb of Nespekashuty, drawing",
+      "tags": null,
+      "creditLine": "Rogers Fund, 1923",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/548065",
+      "metadataDate": "2026-07-31T04:50:42.63Z",
+      "file": "met_548065.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/548065",
+      "source_image": "https://images.metmuseum.org/CRDImages/eg/web-large/bb468-81.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/eg/original/bb468-81.jpg",
+      "sha256": "265155e9f91683e8ed01dbfb8909c1fce05c2a60b1a9476a6a7fa8810f733a8d",
+      "size_bytes": 90061,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "drawing"
+    },
+    {
+      "objectID": 450741,
+      "isPublicDomain": true,
+      "title": "Textile",
+      "artistDisplayName": "",
+      "objectDate": "13th century",
+      "medium": "Silk; warp faced plain weave",
+      "culture": "",
+      "department": "Islamic Art",
+      "objectName": "Textile fragment",
+      "tags": [
+        {
+          "term": "Birds",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266506",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5113"
+        },
+        {
+          "term": "Griffins",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300379594",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q130223"
+        },
+        {
+          "term": "Foxes",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300266520",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q8331"
+        }
+      ],
+      "creditLine": "Rogers Fund, 1947",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/450741",
+      "metadataDate": "2025-01-30T04:54:21.21Z",
+      "file": "met_450741.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/450741",
+      "source_image": "https://images.metmuseum.org/CRDImages/is/web-large/DP230047.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/is/original/DP230047.jpg",
+      "sha256": "e862dbe8ee76fe172b2e240d35f42119795d027d81efd41457a50d8f24841ce4",
+      "size_bytes": 120981,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "textile"
+    },
+    {
+      "objectID": 463022,
+      "isPublicDomain": true,
+      "title": "Textile",
+      "artistDisplayName": "",
+      "objectDate": "13th century",
+      "medium": "Silk and metal thread",
+      "culture": "Spanish",
+      "department": "Medieval Art",
+      "objectName": "Textile",
+      "tags": null,
+      "creditLine": "Rogers Fund, 1907",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/463022",
+      "metadataDate": "2026-11-26T04:52:23.423Z",
+      "file": "met_463022.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/463022",
+      "source_image": "https://images.metmuseum.org/CRDImages/md/web-large/sf07-243-3oa.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/md/original/sf07-243-3oa.jpg",
+      "sha256": "f076f70c9ac214e006343f5e1cfc4fecd7ac6e407f6dae226fa9cb357b7e812e",
+      "size_bytes": 237833,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "textile"
+    },
+    {
+      "objectID": 448602,
+      "isPublicDomain": true,
+      "title": "Textile",
+      "artistDisplayName": "",
+      "objectDate": "10th–11th century",
+      "medium": "Linen, ink, gold; plain weave, block printed, painted",
+      "culture": "",
+      "department": "Islamic Art",
+      "objectName": "Textile fragment",
+      "tags": [
+        {
+          "term": "Arabic",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300387843",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q13955"
+        }
+      ],
+      "creditLine": "Gift of George D. Pratt, 1931",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/448602",
+      "metadataDate": "2026-04-16T19:34:26.79Z",
+      "file": "met_448602.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/448602",
+      "source_image": "https://images.metmuseum.org/CRDImages/is/web-large/DP160309.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/is/original/DP160309.jpg",
+      "sha256": "7fa083c57c63f32961d3d04b098ee83adcc246a5935b280e62e255a63698b238",
+      "size_bytes": 107394,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "textile"
+    },
+    {
+      "objectID": 715517,
+      "isPublicDomain": true,
+      "title": "Mug",
+      "artistDisplayName": "Volkmar Ceramic Company",
+      "objectDate": "1899",
+      "medium": "Earthenware",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Mug",
+      "tags": [
+        {
+          "term": "Portraits",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300015637",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q134307"
+        },
+        {
+          "term": "Women",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300025943",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q467"
+        }
+      ],
+      "creditLine": "Gift of Martin Eidelberg, 2020",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/715517",
+      "metadataDate": "2026-03-31T09:41:00.23Z",
+      "file": "met_715517.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/715517",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP-14161-011.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/DP-14161-011.jpg",
+      "sha256": "1173bed87cad1dd81df4d0e229334f0137d4d8df91da115e634c01c0f4cd65a1",
+      "size_bytes": 66359,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "ceramic"
+    },
+    {
+      "objectID": 20637,
+      "isPublicDomain": true,
+      "title": "Pitcher",
+      "artistDisplayName": "Ceramic Art Company, Trenton, New Jersey",
+      "objectDate": "1889–1906",
+      "medium": "Belleek porcelain, with overglaze enamel decoration and gilding",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Pitcher",
+      "tags": [
+        {
+          "term": "Flowers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300132399",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q506"
+        }
+      ],
+      "creditLine": "Gift of Robert Tuggle, 2010",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/20637",
+      "metadataDate": "2025-01-30T04:54:21.21Z",
+      "file": "met_20637.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/20637",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP253080.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/DP253080.jpg",
+      "sha256": "08d6a2832f1ec66d3bf0b968de901e60ef0e100b00f40f2a440972fb02ffee17",
+      "size_bytes": 29222,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "ceramic"
+    },
+    {
+      "objectID": 788,
+      "isPublicDomain": true,
+      "title": "Bowl",
+      "artistDisplayName": "Ceramic Art Company, Trenton, New Jersey",
+      "objectDate": "ca. 1897",
+      "medium": "Porcelain, overglaze enamel decoration",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Bowl",
+      "tags": null,
+      "creditLine": "Friends of the American Wing Fund, 1987",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/788",
+      "metadataDate": "2026-03-31T09:41:00.23Z",
+      "file": "met_788.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/788",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP235021.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/DP235021.jpg",
+      "sha256": "8892154bec70ec0c5135c70eeea1d28741998d68a5cc2e48209c401bf91add20",
+      "size_bytes": 32583,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "ceramic"
+    },
+    {
+      "objectID": 20201,
+      "isPublicDomain": true,
+      "title": "Vase",
+      "artistDisplayName": "Ceramic Art Company, Trenton, New Jersey",
+      "objectDate": "ca. 1892",
+      "medium": "Porcelain",
+      "culture": "American",
+      "department": "The American Wing",
+      "objectName": "Vase",
+      "tags": null,
+      "creditLine": "Gift of Robert A. Ellison Jr., 2018",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/20201",
+      "metadataDate": "2026-12-01T04:52:41.82Z",
+      "file": "met_20201.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/20201",
+      "source_image": "https://images.metmuseum.org/CRDImages/ad/web-large/L.2009.22.253.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/ad/original/L.2009.22.253.jpg",
+      "sha256": "33f11b2ea707be54e30ec8656f17908fc6c368c64e5ef0a8f385e886ef15992e",
+      "size_bytes": 35617,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "ceramic"
+    },
+    {
+      "objectID": 323258,
+      "isPublicDomain": true,
+      "title": "Instrument",
+      "artistDisplayName": "",
+      "objectDate": "ca. 3rd–7th century CE",
+      "medium": "Iron",
+      "culture": "Sasanian",
+      "department": "Ancient West Asian Art",
+      "objectName": "Instrument",
+      "tags": null,
+      "creditLine": "Rogers Fund, 1936",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/323258",
+      "metadataDate": "2024-06-27T04:54:21.257Z",
+      "file": "met_323258.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/323258",
+      "source_image": "https://images.metmuseum.org/CRDImages/an/web-large/ME36_30_77.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/an/original/ME36_30_77.jpg",
+      "sha256": "2f4ad4d499a7606bfb79aed0e37eab17282017274fae42f351e59f2871ae0344",
+      "size_bytes": 11436,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "instrument"
+    },
+    {
+      "objectID": 251912,
+      "isPublicDomain": true,
+      "title": "Bronze instrument",
+      "artistDisplayName": "",
+      "objectDate": "1st–2nd century CE",
+      "medium": "Bronze",
+      "culture": "Roman",
+      "department": "Greek and Roman Art",
+      "objectName": "Object ?",
+      "tags": null,
+      "creditLine": "Fletcher Fund, 1925",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/251912",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "file": "met_251912.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/251912",
+      "source_image": "https://images.metmuseum.org/CRDImages/gr/web-large/DP20642.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/gr/original/DP20642.jpg",
+      "sha256": "9582e5f5cdfa72b03426cd566836912451cf2ad35114c8bd3deb4882c385d8fd",
+      "size_bytes": 18325,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "instrument"
+    },
+    {
+      "objectID": 500985,
+      "isPublicDomain": true,
+      "title": "Stringed Instrument",
+      "artistDisplayName": "",
+      "objectDate": "late 19th century",
+      "medium": "Wood",
+      "culture": "Arabian",
+      "department": "Musical Instruments",
+      "objectName": "Stringed Instrument",
+      "tags": null,
+      "creditLine": "The Crosby Brown Collection of Musical Instruments, 1889",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/500985",
+      "metadataDate": "2023-05-19T04:53:50.78Z",
+      "file": "met_500985.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/500985",
+      "source_image": "https://images.metmuseum.org/CRDImages/mi/web-large/MUS251A.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/mi/original/MUS251A.jpg",
+      "sha256": "c8d5dea8bbb8db654ec265a3d58244b513cf49673da57342d736e7dc36c5cd80",
+      "size_bytes": 64500,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "instrument"
+    },
+    {
+      "objectID": 501872,
+      "isPublicDomain": true,
+      "title": "Stringed Instrument",
+      "artistDisplayName": "",
+      "objectDate": "late 19th century",
+      "medium": "Wood",
+      "culture": "Melanesian (New Guinea)",
+      "department": "Musical Instruments",
+      "objectName": "Stringed Instrument",
+      "tags": null,
+      "creditLine": "The Crosby Brown Collection of Musical Instruments, 1889",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/501872",
+      "metadataDate": "2025-01-31T04:54:36.6Z",
+      "file": "met_501872.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/501872",
+      "source_image": "https://images.metmuseum.org/CRDImages/mi/web-large/midp89.4.1306.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/mi/original/midp89.4.1306.jpg",
+      "sha256": "9f79af9129d8b482342af216d1890fc4a923fa8ab24ba1d39cdbb8fa746a6a46",
+      "size_bytes": 23144,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "instrument"
+    },
+    {
+      "objectID": 399581,
+      "isPublicDomain": true,
+      "title": "Architecture",
+      "artistDisplayName": "Michelangelo Colonna",
+      "objectDate": "17th century",
+      "medium": "Pen and brown ink, brush and brown wash",
+      "culture": "",
+      "department": "Drawings and Prints",
+      "objectName": "Drawing; Ornament & Architecture",
+      "tags": [
+        {
+          "term": "Architecture",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300263552",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q12271"
+        }
+      ],
+      "creditLine": "Bequest of Phyllis Massar, 2011",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/399581",
+      "metadataDate": "2026-10-22T04:59:52.48Z",
+      "file": "met_399581.jpg",
+      "source_api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/399581",
+      "source_image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP841055.jpg",
+      "original_image": "https://images.metmuseum.org/CRDImages/dp/original/DP841055.jpg",
+      "sha256": "6e6759d7bd0288140eebf8a6c58e52b891bc7e06a633865d69e6e76561b1a6b0",
+      "size_bytes": 94194,
+      "rights": "CC0 under Met Open Access; API isPublicDomain=true",
+      "labels_source": "museum catalogue metadata; not exhaustive visual ground truth",
+      "selection_query": "architecture"
+    }
+  ],
+  "failures": [
+    {
+      "object_id": 202696,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 21655,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 482594,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 399347,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 394310,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 394709,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 691003,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 483126,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 483507,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 347552,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 492804,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 492805,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 492803,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 492806,
+      "error": "HTTPError"
+    },
+    {
+      "object_id": 744916,
+      "error": "HTTPError"
+    }
+  ]
+}

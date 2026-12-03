@@ -3967,20 +3967,21 @@ class _MemoryIndexStore:
         self.json_path = Path("AI_Children") / child / "memory" / "memory_map.json"
         self.db_path = _memory_index_db_path(child)
         self.conn: Optional[sqlite3.Connection] = None
-        self._count = 0
-        if not self.json_path.exists() and not self.db_path.exists():
+        self._count = None
+        self.unavailable_reason = None
+        # Cognition consumes an existing catalogue. Rebuilds/migrations belong
+        # to explicit maintenance, never a runtime fallback into giant JSON.
+        if not self.db_path.is_file():
+            self.unavailable_reason = "index_unavailable"
             return
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(str(self.db_path))
-        self.conn.execute("PRAGMA journal_mode=WAL")
-        self.conn.execute("PRAGMA synchronous=NORMAL")
-        self.conn.execute("CREATE TABLE IF NOT EXISTS fragments (frag_id TEXT PRIMARY KEY, tier TEXT, filename TEXT, last_seen TEXT, timestamp TEXT, importance REAL, mtime_ns INTEGER, size_bytes INTEGER, tags_json TEXT)")
-        self.conn.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
-        self.conn.execute("CREATE TABLE IF NOT EXISTS fragment_tags (tag TEXT, frag_id TEXT, PRIMARY KEY(tag, frag_id))")
-        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_fragment_tags_tag ON fragment_tags(tag)")
-        self._ensure_current()
-        row = self.conn.execute("SELECT COUNT(*) FROM fragments").fetchone()
-        self._count = int(row[0] or 0) if row else 0
+        try:
+            self.conn = sqlite3.connect(self.db_path.resolve().as_uri()+"?mode=ro", uri=True, timeout=.1)
+            self._ensure_current()
+            if self.conn is not None:
+                self.conn.execute("SELECT frag_id FROM fragments LIMIT 1").fetchone()
+        except (OSError, sqlite3.Error, ValueError):
+            self.unavailable_reason = "index_unavailable_or_busy"
+            self.close()
 
     def _meta_value(self, key: str) -> Optional[str]:
         if self.conn is None:
@@ -3989,34 +3990,26 @@ class _MemoryIndexStore:
         return str(row[0]) if row and row[0] is not None else None
 
     def _ensure_current(self) -> None:
-        if self.conn is None or not self.json_path.exists():
+        if self.conn is None:
             return
-        try:
-            source_mtime_ns = int(self.json_path.stat().st_mtime_ns)
-        except OSError:
-            return
+        schema = self._meta_value("schema_version")
         current = self._meta_value("source_mtime_ns")
-        schema_version = self._meta_value("schema_version")
-        row = self.conn.execute("SELECT 1 FROM fragments LIMIT 1").fetchone()
-        if current == str(source_mtime_ns) and schema_version == "2" and row is not None:
-            return
-        try:
-            with self.json_path.open("r", encoding="utf-8") as fh:
-                payload = json.load(fh)
-        except Exception:
-            return
-        if isinstance(payload, dict):
-            _persist_memory_index_db(self.child, payload, source_mtime_ns=source_mtime_ns)
+        if schema not in {"2", "3"} or (self.json_path.exists() and current != str(self.json_path.stat().st_mtime_ns)):
+            self.unavailable_reason = "index_refresh_requires_chosen_maintenance"
             self.close()
-            self.conn = sqlite3.connect(str(self.db_path))
-            self.conn.execute("PRAGMA journal_mode=WAL")
-            self.conn.execute("PRAGMA synchronous=NORMAL")
 
     def __len__(self) -> int:
-        return int(self._count)
+        # Retain the exact-count contract for callers that explicitly need it.
+        # Ordinary availability/lookup no longer makes a full catalogue count.
+        if self.conn is None:
+            return 0
+        if self._count is None:
+            row = self.conn.execute("SELECT COUNT(*) FROM fragments").fetchone()
+            self._count = int(row[0] or 0) if row else 0
+        return self._count
 
     def __bool__(self) -> bool:
-        return self._count > 0
+        return self.conn is not None and self.conn.execute("SELECT 1 FROM fragments LIMIT 1").fetchone() is not None
 
     @staticmethod
     def _row_to_meta(row: Any) -> Dict[str, Any]:
@@ -4159,19 +4152,11 @@ class _MemoryIndexStore:
 
 def _load_memory_index(child: str) -> Any:
     store = _MemoryIndexStore(child)
-    if store:
-        return store
     if store.conn is not None:
-        store.close()
-    path = Path("AI_Children") / child / "memory" / "memory_map.json"
-    if not path.exists():
-        return {}
-    try:
-        with path.open("r", encoding="utf-8") as fh:
-            data = json.load(fh)
-    except Exception:
-        return {}
-    return data if isinstance(data, dict) else {}
+        return store
+    # An unavailable catalogue is not permission to load the complete JSON
+    # index or enumerate raw fragments during cognition.
+    return {}
 
 
 def _fragment_signature(child: str, frag_id: str, meta: Dict[str, Any]) -> Optional[str]:

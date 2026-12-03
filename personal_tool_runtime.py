@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from code_experiment_lab import CodeExperimentLab
-from memory_maintenance_tools import inspect_indexes, trial_configured_index, change_index
+from memory_maintenance_tools import inspect_indexes, trial_configured_index, change_index, review_consolidation_page, trial_configured_pack
 from config_layers import load_config
 from expression_core import ExpressionTraceStore, TextRealiser, create_expression_intent
 from ina_desktop.files import VirtualFileSystem, configured_drives
@@ -144,6 +144,21 @@ def capability_catalog() -> dict[str, Any]:
                 "arguments": ["relative_path"],
                 "scope": "one non-private Python file on read-only code drive; no scan or execution",
                 "follow_up": "chosen experiment_create/run/judge for bounded reproduction; work_report_write for findings",
+            },
+            "image_reference_options": {
+                "arguments": ["drive? (music, images, ina_hdd)", "directory?", "limit? (1..128)"],
+                "scope": "read-only bounded image/directory choices; paint reference_set displays 1..4 selected images; no selection or training forced",
+                "authority": "process-local voluntary action capability", "automatic_trigger": False,
+            },
+            "memory_consolidation_review": {
+                "arguments": ["location? (active, durable or configured index location)", "cursor?", "limit? (1..64)"],
+                "scope": "one indexed keyset metadata page and provisional co-location hints; no raw scan, payload reads, movement or deletion",
+                "authority": "process-local voluntary action capability", "automatic_trigger": False,
+            },
+            "memory_pack_trial": {
+                "arguments": ["location? (temporary or configured index location)"],
+                "scope": "one disposable byte-verified SQLite packing trial; no live migration, retirement or reader cutover",
+                "authority": "process-local voluntary action capability", "automatic_trigger": False,
             },
             "memory_index_inspect": {
                 "arguments": [], "scope": "configured index locations and schema only; no fragment payloads",
@@ -348,6 +363,13 @@ def execute_personal_tool_command(
             value = inspect_code_file(fs, command.get("relative_path"))
         else:
             value = inspect_python_source(command.get("code"), source_reference=command.get("source_reference") or "")
+    elif action == "image_reference_options":
+        from drawing_reference import reference_filesystem, reference_options
+        value = reference_options(reference_filesystem(cfg,child,project_root=root), command.get("drive", "music"), command.get("directory", ""), limit=command.get("limit", 64))
+    elif action == "memory_consolidation_review":
+        value = review_consolidation_page(child,root.resolve(),cfg,location=str(command.get("location") or "active"), cursor=command.get("cursor"),limit=command.get("limit",32))
+    elif action == "memory_pack_trial":
+        value = trial_configured_pack(child,root.resolve(),cfg,personal,location=str(command.get("location") or "temporary"))
     elif action == "memory_index_inspect":
         value = inspect_indexes(child, root.resolve(), cfg)
     elif action == "memory_index_trial":

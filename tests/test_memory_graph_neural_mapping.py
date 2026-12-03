@@ -870,6 +870,8 @@ def test_memory_index_store_reads_from_sqlite_sidecar():
     json_path.write_text(json.dumps(payload))
     store = None
     try:
+        from memory_index import ensure_memory_index_db
+        ensure_memory_index_db(json_path, mg._memory_index_db_path(child))
         store = mg._load_memory_index(child)
         assert len(store) == 2
         assert store.get("f1")["filename"] == "frag_1.json"
@@ -963,6 +965,8 @@ def test_select_human_memory_prune_candidates_uses_indexed_human_bias():
             target_dir = base if meta["tier"] == "cold" else fragment_root
             (target_dir / meta["filename"]).write_text(json.dumps(payload))
         (root / "memory_map.json").write_text(json.dumps(entries))
+        from memory_index import ensure_memory_index_db
+        ensure_memory_index_db(root / "memory_map.json", mg._memory_index_db_path(child))
         store = mg._MemoryIndexStore(child)
         retention = mg.DEFAULT_RETENTION_POLICY.copy()
         retention.update({

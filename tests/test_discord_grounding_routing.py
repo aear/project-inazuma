@@ -521,7 +521,7 @@ def test_incomplete_selected_translation_keeps_native_signal_and_english_choice(
 
     assert rendered == (
         "Native: glyph_known sym_snd_internal\n"
-        "Word-for-word: known\n"
+        "Word-for-word: known [retained mappings; differs from selected English]\n"
         "English expression: I do not have grounding for restart strategies.\n"
         "Emotion/sound signal: sym_snd_internal"
     )
@@ -535,7 +535,7 @@ def test_incomplete_selected_translation_keeps_native_signal_and_english_choice(
     assert english_rendered == (
         "English expression: " + response + "\n"
         "Native: glyph_known sym_snd_internal\n"
-        "Word-for-word: known\n"
+        "Word-for-word: known [retained mappings; differs from selected English]\n"
         "Emotion/sound signal: sym_snd_internal"
     )
     assert english_metadata["effective_language_mode"] == "english_incomplete_native"
@@ -543,6 +543,7 @@ def test_incomplete_selected_translation_keeps_native_signal_and_english_choice(
     assert set(metadata["native_translation_rejections"]) == {
         "unknown_response_words",
         "incomplete_token_coverage",
+        "literal_gloss_differs_from_selected_english",
     }
     assert metadata["native_translation_unresolved_symbols"] == []
 
@@ -566,7 +567,7 @@ def test_emotion_symbols_keep_their_grounded_word_for_word_gloss(monkeypatch):
     assert rendered == (
         "English expression: State signal\n"
         "Native: glyph_intensity glyph_safety\n"
-        "Word-for-word: intensity safety\n"
+        "Word-for-word: intensity safety [retained mappings; differs from selected English]\n"
         "Emotion/sound signal: sym_snd_intensity sym_emotion_safety"
     )
     assert metadata["selected_expression_word_for_word_text"] == "intensity safety"
@@ -659,7 +660,7 @@ def test_complete_translation_keeps_word_for_word_line(monkeypatch):
     )
     assert rendered == (
         "English expression: better but still\n"
-        "Native: n1 n2 n3\nWord-for-word: law but still"
+        "Native: n1 n2 n3\nWord-for-word: law but still [retained mappings; differs from selected English]"
     )
 
 

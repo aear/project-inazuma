@@ -2301,7 +2301,7 @@ def generate_symbolic_reply_from_text(
         if vocab_loaded:
             return
         vocab = load_symbol_to_token(child, base_path=base_path)
-        if _ensure_vocab_embeddings(vocab, language_hint=lang_hint):
+        if not reply_context.get("require_exact_word_mapping") and _ensure_vocab_embeddings(vocab, language_hint=lang_hint):
             save_symbol_to_token(child, vocab, base_path)
         word_to_symbol = {
             (entry.get("word") or "").lower(): symbol
@@ -2317,35 +2317,39 @@ def generate_symbolic_reply_from_text(
                 embedding_index.append((sym, emb, entry.get("language")))
         vocab_loaded = True
 
+    exact_only = reply_context.get("require_exact_word_mapping") is True
+    preserve_occurrences = reply_context.get("preserve_token_occurrences") is True
     matched: List[str] = []
+    matched_source_indexes = []
     unknown: List[str] = []
     seen = set()
+
+    def admit(symbol, source_index):
+        if preserve_occurrences or symbol not in seen:
+            matched.append(symbol); matched_source_indexes.append(source_index); seen.add(symbol)
 
     for token_index, tok in enumerate(tokens):
         resolved_meaning = resolved_by_index.get(token_index)
         sym = (resolved_meaning or {}).get("symbol") or linked_word_to_symbol.get(tok)
         if sym:
-            if sym not in seen:
-                matched.append(sym)
-                seen.add(sym)
+            admit(sym, token_index)
             continue
 
         sym = projected_words.get(tok) if not vocab_loaded else None
         if sym:
             used_projection_exact = True
             vocab.update(projected_vocab or {})
-            if sym not in seen:
-                matched.append(sym)
-                seen.add(sym)
+            admit(sym, token_index)
             continue
         ensure_vocab_loaded()
         sym = word_to_symbol.get(tok)
         if sym:
-            if sym not in seen:
-                matched.append(sym)
-                seen.add(sym)
+            admit(sym, token_index)
             continue
 
+        if exact_only:
+            if tok not in unknown:unknown.append(tok)
+            continue
         tok_emb = _EMBEDDER.embed_text(tok, language=lang_hint)
         best_sym = None
         best_sim = 0.0
@@ -2359,12 +2363,11 @@ def generate_symbolic_reply_from_text(
                 best_sim = sim
                 best_sym = sym_id
         if best_sym:
-            matched.append(best_sym)
-            seen.add(best_sym)
+            admit(best_sym, token_index)
         elif tok not in unknown:
             unknown.append(tok)
 
-    if unknown:
+    if unknown and not exact_only:
         seed_self_question(
             "What symbols align with the word(s): " + ", ".join(unknown[:6])
         )
@@ -2422,6 +2425,9 @@ def generate_symbolic_reply_from_text(
     return {
         "text": (dual_message or {}).get("text") or fallback_text,
         "symbols": symbols_to_speak,
+        "symbol_source_indexes": matched_source_indexes[:symbol_limit],
+        "selected_mapping_policy": "explicit_or_contextual_links_only" if exact_only else "existing_symbol_selection",
+        "token_occurrences_preserved": preserve_occurrences,
         "unknown": unknown,
         "native_text": (dual_message or {}).get("native_text"),
         "gloss_text": (dual_message or {}).get("gloss_text"),

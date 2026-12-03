@@ -60,7 +60,8 @@ class InaFileExplorer:
     def refresh(self) -> None:
         relative = "" if self.current_folder == Path() else str(self.current_folder)
         try:
-            self.entries = self.fs.list(self.current_drive, relative)
+            listing = self.fs.list_bounded(self.current_drive, relative)
+            self.entries = listing["entries"]
         except Exception as exc:
             messagebox.showerror("Cannot list folder", str(exc), parent=self.root)
             return
@@ -68,7 +69,7 @@ class InaFileExplorer:
         for item in self.entries:
             self.listbox.insert("end", ("📁 " if item["directory"] else "   ") + item["name"])
         drive = self.fs.drives[self.current_drive]
-        self.path_var.set(f"{drive.label}: /{relative} · {'writable' if drive.writable else 'read only'} · never executable")
+        self.path_var.set(f"{drive.label}: /{relative} · {'writable' if drive.writable else 'read only'} · never executable" + (" · partial listing" if not listing["complete"] else ""))
 
     def open_selected(self, _event=None) -> None:
         selected = self.listbox.curselection()

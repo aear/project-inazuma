@@ -85,3 +85,7 @@ Project Inazuma.code-workspace
 # Reproducible split Python environments.
 !requirements-core.txt
 !requirements-discord.txt
+
+# Local public-domain reference images; provenance is retained separately.
+/Reference Images/Met Open Access Starter/
+!reference_collections/met_open_access_starter.json

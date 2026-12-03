@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import colorchooser, messagebox, simpledialog
 
 from PIL import Image, ImageColor, ImageDraw
+from paint_fidelity import paint_stroke, flatten_cubic
 
 from gui_hook import log_to_statusbox
 from creative_experience import choose_next
@@ -31,6 +32,7 @@ PAINT_API_LAST_RESULT_KEY = "paint_api_last_result"
 PAINT_CANVAS_STATE_KEY = "paint_canvas_state"
 PAINT_API_POLL_MS = 250
 PAINT_API_MAX_COMMANDS_PER_TICK = 12
+PAINT_API_QUEUE_BUDGET_SECONDS = .025
 PAINT_CANVAS_RECENT_MARKS = 40
 PAINT_CANVAS_HISTORY_LIMIT = 240
 PAINT_SPATIAL_COLUMNS = 6
@@ -138,6 +140,8 @@ def normalise_paint_point(
     try:
         x = float(x_raw)
         y = float(y_raw)
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ValueError("point coordinates must be finite")
     except Exception as exc:
         raise ValueError("point coordinates must be numeric") from exc
     if normalized:
@@ -156,6 +160,8 @@ def normalise_paint_points(
     if not isinstance(raw_points, list):
         raise ValueError("points must be a list")
 
+    if len(raw_points)>4096:
+        raise ValueError("paint point budget")
     points = [
         normalise_paint_point(item, width=width, height=height, normalized=normalized)
         for item in raw_points
@@ -609,6 +615,7 @@ class PaintWindow:
         color: str,
         width: int,
         image_color=None,
+        rasterize=True,
     ) -> None:
         self.canvas.create_line(
             x1,
@@ -622,7 +629,8 @@ class PaintWindow:
             splinesteps=36,
         )
         image_fill = image_color if image_color is not None else color
-        self.draw.line([x1, y1, x2, y2], fill=image_fill, width=width)
+        if rasterize:
+            paint_stroke(self.image, [(x1,y1),(x2,y2)], width=width, color=image_fill)
         self.dirty = True
 
     def _draw_dot(self, x: float, y: float, *, color: str, width: int, image_color=None) -> None:
@@ -630,7 +638,7 @@ class PaintWindow:
         bounds = (x - radius, y - radius, x + radius, y + radius)
         self.canvas.create_oval(*bounds, fill=color, outline=color)
         image_fill = image_color if image_color is not None else color
-        self.draw.ellipse(bounds, fill=image_fill, outline=image_fill)
+        paint_stroke(self.image, [(x,y)], width=width, color=image_fill)
         self.dirty = True
 
     def _reset_canvas(self) -> None:
@@ -685,12 +693,15 @@ class PaintWindow:
             "queue_key": PAINT_API_QUEUE_KEY,
             "result_key": PAINT_API_LAST_RESULT_KEY,
             "canvas_state_key": PAINT_CANVAS_STATE_KEY,
-            "commands": ["stroke", "pattern", "set_brush", "clear", "save", "save_close", "close", "inspect", "undo", "experience_choice"],
+            "commands": ["stroke", "curve", "reference_options", "reference_set", "reference_clear", "pattern", "set_brush", "clear", "save", "save_close", "close", "inspect", "undo", "experience_choice"],
             "patterns": PAINT_API_PATTERNS,
             "coordinate_space": "normalized 0..1 by default; use space='pixels' for canvas pixels",
             "workspace_background": DEFAULT_BG,
             "image_background": "transparent",
             "undo_example": {"id": "undo_001", "action": "undo", "count": 1},
+            "references": {"max_images": 4, "optional": True, "draws_on_canvas": False,
+                           "example": {"action": "reference_set", "items": [{"drive": "music", "path": "album/cover.jpg"}]}},
+            "curve_example": {"action": "curve", "control_points": [[.1,.5],[.25,.1],[.75,.9],[.9,.5]], "tolerance": .5},
             "example": {
                 "id": "sketch_001",
                 "action": "pattern",
@@ -742,6 +753,7 @@ class PaintWindow:
                 "image_background": "transparent",
                 "image_mode": getattr(self.image, "mode", None),
             },
+            "references": getattr(self, "reference_rows", []),
             "dirty": self.dirty,
             "last_saved_path": str(self.last_saved_path) if self.last_saved_path else None,
             "revision": self.canvas_revision,
@@ -888,9 +900,14 @@ class PaintWindow:
             self._publish_api_status("error", last_error=result["error"])
             return
 
-        batch = queue[:PAINT_API_MAX_COMMANDS_PER_TICK]
-        remaining = queue[PAINT_API_MAX_COMMANDS_PER_TICK:]
-        results = [self._process_api_command(command) for command in batch]
+        started = time.monotonic()
+        results = []
+        for command in queue[:PAINT_API_MAX_COMMANDS_PER_TICK]:
+            results.append(self._process_api_command(command))
+            # Yield between complete commands; never drop or split a mark.
+            if time.monotonic() - started >= PAINT_API_QUEUE_BUDGET_SECONDS:
+                break
+        remaining = queue[len(results):]
         payload = {
             "timestamp": _utc_now(),
             "processed": len(results),
@@ -909,6 +926,15 @@ class PaintWindow:
         try:
             if action in {"stroke", "draw", "line"}:
                 result = self._api_stroke(command)
+            elif action == "reference_options":
+                from drawing_reference import reference_options
+                result = {"status": "ok", **reference_options(self._reference_filesystem(), command.get("drive", "music"), command.get("directory", ""), limit=command.get("limit", 64))}
+            elif action == "reference_set":
+                result = self._api_reference_set(command)
+            elif action == "reference_clear":
+                result = self._clear_references()
+            elif action == "curve":
+                result = self._api_curve(command)
             elif action in {"pattern", "shape", *PAINT_API_PATTERNS}:
                 result = self._api_pattern(command, action=action)
             elif action == "set_brush":
@@ -942,6 +968,59 @@ class PaintWindow:
         result["action"] = action or None
         result["timestamp"] = _utc_now()
         return result
+
+    def _reference_filesystem(self):
+        from drawing_reference import reference_filesystem
+        config = load_config()
+        return reference_filesystem(config, getattr(self, "child", config.get("current_child", "Inazuma_Yagami")))
+
+    def _clear_references(self):
+        window = getattr(self, "reference_window", None)
+        if window is not None:
+            window.destroy()
+        self.reference_window = None
+        self.reference_photos = []
+        self.reference_rows = []
+        self._publish_canvas_state("references_cleared")
+        return {"status": "ok", "references": []}
+
+    def _api_reference_set(self, command):
+        from drawing_reference import load_references, public_reference_rows
+        prepared = load_references(self._reference_filesystem(), command.get("items"))
+        self._show_references(prepared)
+        self.reference_rows = public_reference_rows(prepared)
+        self._publish_canvas_state("references_selected")
+        return {"status": "ok", "references": self.reference_rows,
+                "automatic_training": False, "canvas_changed": False}
+
+    def _show_references(self, prepared):
+        from PIL import ImageTk
+        # Build a new panel before retiring the old one. Selection never marks
+        # the drawing dirty, copies a source onto it, saves it or publishes it.
+        panel = tk.Toplevel(self.root)
+        panel.title("Drawing references")
+        photos = []
+        try:
+            for index, row in enumerate(prepared):
+                photo = ImageTk.PhotoImage(row["image"], master=panel)
+                photos.append(photo)
+                cell = tk.Frame(panel)
+                cell.grid(row=index//2, column=index%2, padx=8, pady=8)
+                tk.Label(cell, image=photo).pack()
+                metadata = row.get("catalogue_metadata") or {}
+                caption = metadata.get("title") or row["label"]
+                if metadata:
+                    caption += "\nMuseum catalogue: " + (metadata.get("artistDisplayName") or "artist not supplied")
+                tk.Label(cell, text=caption, wraplength=360).pack()
+            panel.protocol("WM_DELETE_WINDOW", self._clear_references)
+        except Exception:
+            panel.destroy()
+            raise
+        old = getattr(self, "reference_window", None)
+        if old is not None:
+            old.destroy()
+        self.reference_window = panel
+        self.reference_photos = photos
 
     def _api_set_brush(self, command: dict) -> dict:
         if "brush_size" in command:
@@ -978,9 +1057,10 @@ class PaintWindow:
             self._draw_dot(points[0][0], points[0][1], color=color, width=width, image_color=image_color)
         else:
             for (x1, y1), (x2, y2) in zip(points, points[1:]):
-                self._draw_segment(x1, y1, x2, y2, color=color, width=width, image_color=image_color)
+                self._draw_segment(x1, y1, x2, y2, color=color, width=width, image_color=image_color, rasterize=False)
+            paint_stroke(self.image, points, width=width, color=image_color if image_color is not None else color)
 
-    def _api_stroke(self, command: dict) -> dict:
+    def _api_stroke(self, command: dict, *, curve=None) -> dict:
         width, color, image_color, eraser = self._api_stroke_style(command)
         points = normalise_paint_points(
             command.get("points"),
@@ -1002,6 +1082,7 @@ class PaintWindow:
                 "brush_size": width,
                 "color": color,
                 "eraser": eraser,
+                **({"curve": curve} if curve is not None else {}),
             }
         )
 
@@ -1013,6 +1094,18 @@ class PaintWindow:
             "eraser": eraser,
             "dirty": self.dirty,
         }
+
+    def _api_curve(self, command: dict) -> dict:
+        controls = normalise_paint_points(command.get("control_points"),
+            normalized=_paint_command_uses_normalized_space(command))
+        points = flatten_cubic(controls, tolerance=command.get("tolerance", .5))
+        curve = {"kind": "cubic", "control_points": controls,
+                 "tolerance": command.get("tolerance", .5)}
+        result = self._api_stroke({**command, "points": points, "space": "pixels"}, curve=curve)
+        result["curve"] = curve
+        # Retain editable controls with the original mark; undo and lineage stay
+        # on the existing mark path instead of creating a second drawing store.
+        return result
 
     def _api_pattern(self, command: dict, *, action: str) -> dict:
         if not command.get("pattern") and action in PAINT_API_PATTERNS:

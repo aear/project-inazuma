@@ -2758,6 +2758,26 @@ _REGISTRY = {
         ModuleVersion("comms_question_repair", "V1", "Pinned questions without general repair candidates; offline fixtures", lambda: __import__("benchmarks.benchmark_comms_question_repair", fromlist=["assess"]).assess("V1")),
         ModuleVersion("comms_question_repair", "V2", "Optional question repair with unchanged expression choices; offline fixtures", lambda: __import__("benchmarks.benchmark_comms_question_repair", fromlist=["assess"]).assess("V2")),
     ),
+    "conversation_delivery_fidelity": (
+        ModuleVersion("conversation_delivery_fidelity", "V1", "Pinned repair/selected-gloss rendering before transport-aware fidelity guards", lambda: __import__("benchmarks.benchmark_conversation_delivery_fidelity", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("conversation_delivery_fidelity", "V2", "Flattened transport repair budget and selected-English literal correspondence", lambda: __import__("benchmarks.benchmark_conversation_delivery_fidelity", fromlist=["assess"]).assess("V2")),
+    ),
+    "drawing_references": (
+        ModuleVersion("drawing_references", "V1", "Pinned paint without optional multi-image references", lambda: __import__("benchmarks.benchmark_drawing_references", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("drawing_references", "V2", "Voluntary scoped image references and bounded catalogue browsing", lambda: __import__("benchmarks.benchmark_drawing_references", fromlist=["assess"]).assess("V2")),
+    ),
+    "memory_consolidation_navigation": (
+        ModuleVersion("memory_consolidation_navigation", "V1", "Pinned runtime index rebuilding and no consolidation review tools", lambda: __import__("benchmarks.benchmark_memory_consolidation_navigation", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("memory_consolidation_navigation", "V2", "Read-only schema-compatible lookup, keyset review and lossless synthetic packing", lambda: __import__("benchmarks.benchmark_memory_consolidation_navigation", fromlist=["assess"]).assess("V2")),
+    ),
+    "drawing_fidelity": (
+        ModuleVersion("drawing_fidelity", "V1", "Pinned direct Pillow segments and existing pattern controls", lambda: __import__("benchmarks.benchmark_drawing_fidelity", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("drawing_fidelity", "V2", "Bounded antialias coverage, transparent erasing and editable cubic controls", lambda: __import__("benchmarks.benchmark_drawing_fidelity", fromlist=["assess"]).assess("V2")),
+    ),
+    "world_geometry_fidelity": (
+        ModuleVersion("world_geometry_fidelity", "V1", "Pinned first-call curved mesh caches and surface winding", lambda: __import__("benchmarks.benchmark_world_geometry_fidelity", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("world_geometry_fidelity", "V2", "Outward faces, bounded detail-keyed caches and explicit higher-detail profile", lambda: __import__("benchmarks.benchmark_world_geometry_fidelity", fromlist=["assess"]).assess("V2")),
+    ),
     "conversation_interpretation": (
         ModuleVersion("conversation_interpretation", "V1", "Pinned direct semantic parsing without a shared attribution/ambiguity boundary", lambda: __import__("benchmarks.benchmark_conversation_interpretation", fromlist=["assess"]).assess("V1")),
         ModuleVersion("conversation_interpretation", "V2", "Quoted scope, source roles, alternative intents and bounded referent repair", lambda: __import__("benchmarks.benchmark_conversation_interpretation", fromlist=["assess"]).assess("V2")),
@@ -2968,7 +2988,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

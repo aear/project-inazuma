@@ -21,7 +21,13 @@ _CHANGE = 'What change are you proposing?'
 def _public_english(text):
     if not isinstance(text,str) or len(text)>4096:return ''
     line=text.splitlines()[0].strip() if text.splitlines() else ''
-    if line.startswith('English expression: '):line=line[len('English expression: '):]
+    if text.startswith(('English expression: ', 'Native: ')):
+        english=re.search(r'(?:^|\s)English expression:\s*',text)
+        if not english:return line
+        line=text[english.end():].splitlines()[0].strip()
+        # Scene text may have collapsed transport newlines into spaces.
+        # Only trusted own replies reach this parser; keep literal layers separate.
+        line=re.split(r'\s+(?:Native|Word-for-word|Emotion/sound signal):',line,maxsplit=1)[0].strip()
     return line
 
 
@@ -40,7 +46,7 @@ def _recent_own_repairs(scene):
     speaker=frame.get('speaker') if isinstance(frame,Mapping) else {}
     speaker=speaker if isinstance(speaker,Mapping) else {}
     current_id=speaker.get('id');current=scene.get('current_turn_id')
-    repairs=[];total=0;pending=None
+    repairs=[];total=0;pending=None;seen_questions=set()
     for turn in reversed(turns):
         if not isinstance(turn,Mapping):continue
         text=turn.get('text');total+=len(text) if isinstance(text,str) else 0
@@ -48,13 +54,18 @@ def _recent_own_repairs(scene):
         if turn.get('source_id')==current:continue
         if turn.get('is_self') and turn.get('direction')=='outbound':
             line=_public_english(text)
-            if not _is_repair(line) or pending is not None:break
-            pending=line
+            if not _is_repair(line):break
+            if pending is None:pending=line
         elif turn.get('direction')=='inbound' and not turn.get('is_self'):
             identity=turn.get('speaker_backend_id')
             if not current_id or not identity or str(identity)!=str(current_id):break
             if pending is not None:
-                repairs.append(pending);pending=None
+                key=turn.get('backend_message_id') or turn.get('source_id')
+                key=str(key) if isinstance(key,(str,int)) and not isinstance(key,bool) else None
+                if not key or key not in seen_questions:
+                    repairs.append(pending)
+                    if key:seen_questions.add(key)
+                pending=None
     return repairs
 
 

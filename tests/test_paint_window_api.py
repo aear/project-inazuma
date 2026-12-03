@@ -141,11 +141,20 @@ def _load_paint_window_under_test():
         )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        def raster_spy(image, points, *, width, color, **kwargs):
+            draw=FakeDraw(image)
+            if len(points)>1:
+                for a,b in zip(points,points[1:]):draw.line([*a,*b],fill=color,width=width)
+            else:
+                x,y=points[0];r=width/2
+                draw.ellipse((x-r,y-r,x+r,y+r),fill=color)
+        module.paint_stroke=raster_spy
         return module
     finally:
         _restore_modules()
 
 
+import paint_fidelity
 pw = _load_paint_window_under_test()
 
 
@@ -501,3 +510,23 @@ class PaintWindowApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_existing_paint_api_unittest_contracts():
+    suite=unittest.defaultTestLoader.loadTestsFromTestCase(PaintWindowApiTests)
+    result=unittest.TestResult();suite.run(result)
+    assert result.testsRun>0
+    assert not result.errors and not result.failures,(result.errors,result.failures)
+
+
+def test_cubic_api_retains_editable_controls_and_rejects_invalid_input():
+    window=_window_stub()
+    result=window._process_api_command({'action':'curve','control_points':[[.1,.5],[.2,.1],[.8,.9],[.9,.5]],'brush_size':4})
+    assert result['status']=='ok',result
+    assert result['curve']['kind']=='cubic'
+    assert window.canvas_marks[-1]['curve']==result['curve']
+    assert len(window.canvas_marks)==1
+    before=len(window.canvas_marks)
+    result=window._process_api_command({'action':'curve','control_points':[[float('nan'),1]]*4})
+    assert result['status']=='error'
+    assert len(window.canvas_marks)==before

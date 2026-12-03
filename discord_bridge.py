@@ -1163,6 +1163,8 @@ def _encode_selected_text_expression(
             "discourse": supplied_discourse,
             "semantic_event": semantic_event,
             "source": "discord_selected_expression",
+            "require_exact_word_mapping": True,
+            "preserve_token_occurrences": True,
             "source_text": selected_text,
             "tokens": _extract_tokens(selected_text),
             "tags": [
@@ -1199,6 +1201,8 @@ def _encode_selected_text_expression(
         native_style="glyphs",
     )
     response_tokens = _extract_tokens(selected_text)
+    source_indexes = (encoded or {}).get("symbol_source_indexes")
+    source_indexes = source_indexes if isinstance(source_indexes, list) and len(source_indexes)==len(symbols) else None
     unknown_words = list((encoded or {}).get("unknown") or [])
     native_sources = (dual or {}).get("native_sources") or {}
     gloss_sources = (dual or {}).get("gloss_sources") or {}
@@ -1231,7 +1235,8 @@ def _encode_selected_text_expression(
         native_token = str(aligned_native_tokens[index])
         if index < len(aligned_gloss_tokens) and symbol in gloss_sources:
             gloss = str(aligned_gloss_tokens[index])
-            surface = response_tokens[index].casefold() if index < len(response_tokens) else ""
+            source_index = source_indexes[index] if source_indexes is not None else (index if len(symbols)==len(response_tokens) else -1)
+            surface = response_tokens[source_index].casefold() if type(source_index) is int and 0 <= source_index < len(response_tokens) else ""
             resolution = resolution_for(supplied_discourse, surface) if surface else None
             if resolution and resolution.get("ambiguous"):
                 gloss, ambiguity = render_referent_gloss(gloss, resolution)
@@ -1265,6 +1270,14 @@ def _encode_selected_text_expression(
         "gloss_text": word_for_word_text,
     }
     rejection_reasons = []
+    def lexical_comparison(word):
+        # US/us and GNU/gnu are not silently certified as the same reading.
+        return word if len(word)>1 and word.isupper() else word.casefold()
+    literal_matches_selected = [lexical_comparison(w) for w in re.findall(r"[A-Za-z0-9']+", literal_gloss_text)] == [lexical_comparison(w) for w in re.findall(r"[A-Za-z0-9']+", selected_text)]
+    if not literal_matches_selected:
+        rejection_reasons.append("literal_gloss_differs_from_selected_english")
+    if source_indexes is not None and source_indexes != list(range(len(response_tokens))):
+        rejection_reasons.append("incomplete_source_token_alignment")
     if unknown_words:
         rejection_reasons.append("unknown_response_words")
     if len(linguistic_symbols) < len(response_tokens):
@@ -1296,6 +1309,11 @@ def _encode_selected_text_expression(
         "selected_expression_mapped_native_text": mapped_native_text or None,
         "selected_expression_mapped_gloss_text": mapped_gloss_text or None,
         "selected_expression_word_for_word_text": literal_gloss_text or None,
+        "literal_gloss_matches_selected_english": literal_matches_selected,
+        "literal_gloss_role": "retained_mapping_not_preference_or_intent",
+        "native_meaning_certified": False,
+        "native_translation_scope": "lexical_correspondence_not_semantic_fidelity",
+        "selected_expression_source_indexes": source_indexes,
         "selected_expression_linguistic_signal": linguistic_signal_text or None,
         "selected_expression_emotion_sound_signal": emotion_sound_text or None,
         "native_translation_token_count": len(response_tokens),
@@ -1326,12 +1344,12 @@ def _encode_selected_text_expression(
             layers.append(f"English expression: {selected_text}")
             if native_text:
                 layers.append(f"Native: {native_text}")
-            layers.append(f"Word-for-word: {word_for_word_text}")
+            layers.append(f"Word-for-word: {word_for_word_text}" + (" [retained mappings; differs from selected English]" if not literal_matches_selected else ""))
             effective_mode = "english_incomplete_native"
         else:
             if native_text:
                 layers.append(f"Native: {native_text}")
-            layers.append(f"Word-for-word: {word_for_word_text}")
+            layers.append(f"Word-for-word: {word_for_word_text}" + (" [retained mappings; differs from selected English]" if not literal_matches_selected else ""))
             layers.append(f"English expression: {selected_text}")
             effective_mode = "mixed_partial_native"
         if emotion_sound_text:
@@ -1349,11 +1367,11 @@ def _encode_selected_text_expression(
         layers.append(f"English expression: {selected_text}")
         if native_text:
             layers.append(f"Native: {native_text}")
-        layers.append(f"Word-for-word: {word_for_word_text}")
+        layers.append(f"Word-for-word: {word_for_word_text}" + (" [retained mappings; differs from selected English]" if not literal_matches_selected else ""))
     else:
         if native_text:
             layers.append(f"Native: {native_text}")
-        layers.append(f"Word-for-word: {word_for_word_text}")
+        layers.append(f"Word-for-word: {word_for_word_text}" + (" [retained mappings; differs from selected English]" if not literal_matches_selected else ""))
         layers.append(f"English expression: {selected_text}")
     if emotion_sound_text:
         layers.append(f"Emotion/sound signal: {emotion_sound_text}")

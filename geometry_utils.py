@@ -5,14 +5,13 @@ from __future__ import annotations
 from typing import Optional
 
 import math
+from functools import lru_cache
 import numpy as np
 import pyqtgraph.opengl as gl
 
 
-# Cached mesh primitives so we don't recreate them every time.
+# The cube is cached directly; curved primitives use bounded keyed caches below.
 _CUBE_MESHDATA: Optional[gl.MeshData] = None
-_SPHERE_MESHDATA: Optional[gl.MeshData] = None
-_CYLINDER_MESHDATA: Optional[gl.MeshData] = None
 
 
 def get_unit_cube_meshdata() -> gl.MeshData:
@@ -45,7 +44,7 @@ def get_unit_cube_meshdata() -> gl.MeshData:
     # 12 triangles (2 per face) – consistent winding order
     faces = np.array(
         [
-            [0, 1, 2], [0, 2, 3],  # bottom
+            [0, 2, 1], [0, 3, 2],  # outward-facing bottom
             [4, 5, 6], [4, 6, 7],  # top
             [0, 1, 5], [0, 5, 4],  # front
             [1, 2, 6], [1, 6, 5],  # right
@@ -66,12 +65,13 @@ def get_unit_sphere_meshdata(segments: int = 16, rings: int = 12) -> gl.MeshData
     The sphere is built as a UV sphere so we can keep the mesh lightweight
     while looking smoother than a cube for avatar parts.
     """
-    global _SPHERE_MESHDATA
-    if _SPHERE_MESHDATA is not None:
-        return _SPHERE_MESHDATA
+    if type(segments) is not int or type(rings) is not int or not 3<=segments<=64 or not 3<=rings<=48:
+        raise ValueError("bounded sphere detail requires 3..64 segments and 3..48 rings")
+    return _sphere_meshdata(segments, rings)
 
-    segments = max(3, int(segments))
-    rings = max(3, int(rings))
+
+@lru_cache(maxsize=4)
+def _sphere_meshdata(segments: int, rings: int) -> gl.MeshData:
     radius = 0.5
 
     verts = []
@@ -127,11 +127,7 @@ def get_unit_sphere_meshdata(segments: int = 16, rings: int = 12) -> gl.MeshData
         b = last_ring + next_seg
         faces.append([bottom_index, b, a])
 
-    _SPHERE_MESHDATA = gl.MeshData(
-        vertexes=np.array(verts, dtype=float),
-        faces=np.array(faces, dtype=int),
-    )
-    return _SPHERE_MESHDATA
+    return gl.MeshData(vertexes=np.array(verts, dtype=float), faces=np.array(faces, dtype=int))
 
 
 def get_unit_cylinder_meshdata(segments: int = 16) -> gl.MeshData:
@@ -140,11 +136,13 @@ def get_unit_cylinder_meshdata(segments: int = 16) -> gl.MeshData:
 
     Cylinder radius is 0.5 and height is 1.0 along the Z axis.
     """
-    global _CYLINDER_MESHDATA
-    if _CYLINDER_MESHDATA is not None:
-        return _CYLINDER_MESHDATA
+    if type(segments) is not int or not 3<=segments<=64:
+        raise ValueError("bounded cylinder detail requires 3..64 segments")
+    return _cylinder_meshdata(segments)
 
-    segments = max(3, int(segments))
+
+@lru_cache(maxsize=4)
+def _cylinder_meshdata(segments: int) -> gl.MeshData:
     radius = 0.5
     z_top = 0.5
     z_bottom = -0.5
@@ -197,8 +195,11 @@ def get_unit_cylinder_meshdata(segments: int = 16) -> gl.MeshData:
         faces.append([a, d, c])
         faces.append([a, c, b])
 
-    _CYLINDER_MESHDATA = gl.MeshData(
-        vertexes=np.array(verts, dtype=float),
-        faces=np.array(faces, dtype=int),
-    )
-    return _CYLINDER_MESHDATA
+    return gl.MeshData(vertexes=np.array(verts, dtype=float), faces=np.array(faces, dtype=int))
+
+
+def world_mesh_profile(name="legacy"):
+    """Finite launch-time options; higher detail is never auto-selected."""
+    if name == "legacy":return {"sphere":{"segments":16,"rings":12},"cylinder":{"segments":16}}
+    if name == "balanced":return {"sphere":{"segments":32,"rings":24},"cylinder":{"segments":32}}
+    raise ValueError("world detail must be legacy or balanced")

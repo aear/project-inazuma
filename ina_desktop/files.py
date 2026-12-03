@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from itertools import islice
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -35,6 +36,7 @@ def configured_drives(config: Mapping[str, Any], child: str, *, project_root: Pa
     roots = (
         ("books", "Books", config.get("book_folder_path"), "books"),
         ("music", "Music & video", config.get("music_folder_path"), "music"),
+        ("images", "Image references", config.get("image_reference_folder_path") or Path(project_root) / "Reference Images", "images"),
         ("code", "Ina's reading", config.get("ina_work_path") or Path(project_root), "code"),
         ("history", "Git history", Path(project_root) / "AI_Children" / str(child) / "memory" / "github_history", "github_history"),
     )
@@ -79,19 +81,31 @@ class VirtualFileSystem:
             raise PermissionError("symbolic links are not available through Ina's explorer")
         return resolved
 
-    def list(self, drive_id: str, relative: str = "") -> list[dict[str, Any]]:
+    def list_bounded(self, drive_id: str, relative: str = "", *, limit: int = MAX_LIST_ENTRIES) -> dict[str, Any]:
+        """Sort only a bounded directory prefix; never materialise a flat giant folder."""
+        if type(limit) is not int or not 1 <= limit <= MAX_LIST_ENTRIES:
+            raise ValueError("directory listing budget")
         drive = self._drive(drive_id)
         path = self._path(drive, relative, existing=True)
         if not path.is_dir():
             raise NotADirectoryError(relative)
         rows = []
-        for item in sorted(path.iterdir(), key=lambda value: (not value.is_dir(), value.name.casefold())):
-            if item.is_symlink():
-                continue
-            rows.append({"name": item.name, "directory": item.is_dir(), "size_bytes": item.stat().st_size if item.is_file() else None})
-            if len(rows) >= MAX_LIST_ENTRIES:
-                break
-        return rows
+        inspected = 0
+        with os.scandir(path) as entries:
+            for item in islice(entries, limit):
+                inspected += 1
+                if item.is_symlink():
+                    continue
+                directory = item.is_dir(follow_symlinks=False)
+                rows.append({"name": item.name, "directory": directory,
+                             "size_bytes": item.stat(follow_symlinks=False).st_size if item.is_file(follow_symlinks=False) else None})
+            complete = next(entries, None) is None
+        rows.sort(key=lambda row: (not row["directory"], row["name"].casefold()))
+        return {"entries": rows, "complete": complete, "inspected": inspected,
+                "order": "sorted admitted prefix; incomplete listings are not a complete directory"}
+
+    def list(self, drive_id: str, relative: str = "") -> list[dict[str, Any]]:
+        return self.list_bounded(drive_id, relative)["entries"]
 
     def read(self, drive_id: str, relative: str, *, max_bytes: int = MAX_READ_BYTES) -> bytes:
         if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_READ_BYTES:

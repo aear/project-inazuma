@@ -25,6 +25,7 @@ from geometry_utils import (
     get_unit_cube_meshdata,
     get_unit_cylinder_meshdata,
     get_unit_sphere_meshdata,
+    world_mesh_profile,
 )
 from world_collision import HouseCollisionMap, distance_to_segment
 from world_environment import CachedWeatherProvider, LocalSurfaceEnvironment
@@ -810,8 +811,10 @@ class CrosshairWidget(QtWidgets.QWidget):
 
 
 class HouseViewer(QtWidgets.QMainWindow):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, render_detail=None):
         super().__init__(parent)
+        self.render_detail = render_detail or os.getenv("INA_WORLD_DETAIL", "legacy")
+        world_mesh_profile(self.render_detail)
         self.setWindowTitle("Ina House Viewer (Prototype)")
 
         self.view = gl.GLViewWidget()
@@ -2638,9 +2641,9 @@ class HouseViewer(QtWidgets.QMainWindow):
     def _mesh_for_furniture_part(self, part_def: FurniturePartDef) -> Tuple[gl.MeshData, bool]:
         shape = (part_def.shape or "box").lower()
         if shape == "sphere":
-            return get_unit_sphere_meshdata(), True
+            return get_unit_sphere_meshdata(**world_mesh_profile(getattr(self,"render_detail","legacy"))["sphere"]), True
         if shape == "cylinder":
-            return get_unit_cylinder_meshdata(), True
+            return get_unit_cylinder_meshdata(**world_mesh_profile(getattr(self,"render_detail","legacy"))["cylinder"]), True
         return get_unit_cube_meshdata(), False
 
     def _create_furniture_instance(
@@ -5151,7 +5154,7 @@ class HouseViewer(QtWidgets.QMainWindow):
 
     def _create_player_avatar_parts(self):
         self.player_avatar_parts = []
-        md = get_unit_sphere_meshdata()
+        md = get_unit_sphere_meshdata(**world_mesh_profile(getattr(self,"render_detail","legacy"))["sphere"])
         for part_def in self._schema_part_defs(
             self.player_schema_path,
             target_height=self.player_height,
@@ -5291,7 +5294,7 @@ class HouseViewer(QtWidgets.QMainWindow):
 
     def _create_ina_avatar_parts(self):
         self.ina_avatar_parts = []
-        md = get_unit_sphere_meshdata()
+        md = get_unit_sphere_meshdata(**world_mesh_profile(getattr(self,"render_detail","legacy"))["sphere"])
         for part_def in self._schema_part_defs(
             self.ina_schema_path,
             target_height=None,
