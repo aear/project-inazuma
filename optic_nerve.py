@@ -27,7 +27,8 @@ except Exception:  # pragma: no cover - optional at runtime
 
 from live_experience_bridge import LiveExperienceBridge
 from ina_desktop.client import workspace_status
-from ina_desktop.x11 import X11Desktop
+from ina_desktop.worker import BoundedDesktop as X11Desktop
+from config_layers import load_config
 
 
 def _load_child() -> str:
@@ -70,6 +71,8 @@ class DesktopOpticNerve:
 
         self._capture = None
         self._workspace_capture = None
+        self._workspace_generation = None
+        self.virtual_workspace_required = bool((load_config().get("virtual_workspace") or {}).get("enabled", True))
         self._episode_started = False
         self._window_capture_bounds: Optional[Dict[str, int]] = None
         self._window_capture_meta: Optional[Dict[str, Any]] = None
@@ -120,11 +123,14 @@ class DesktopOpticNerve:
         status = workspace_status(self.child)
         if status.get("ready") and status.get("display"):
             try:
-                if self._workspace_capture is None or self._workspace_capture.display_name != str(status["display"]):
+                generation=(status["display"],status.get("display_process_pid"),status.get("rebooted_at") or status.get("started_at"))
+                if self._workspace_capture is None or getattr(self,"_workspace_generation",None)!=generation:
                     if self._workspace_capture is not None:
                         self._workspace_capture.close()
                     self._workspace_capture = X11Desktop(str(status["display"]))
-                return self._workspace_capture.capture()
+                    self._workspace_generation = generation
+                frame=self._workspace_capture.capture()
+                return np.frombuffer(frame.data,dtype=np.uint8).reshape(frame.height,frame.width,3)
             except Exception:
                 if self._workspace_capture is not None:
                     try:
@@ -132,6 +138,8 @@ class DesktopOpticNerve:
                     except Exception:
                         pass
                 self._workspace_capture = None
+                return None  # A virtual display outage never widens capture to the host.
+        if status or getattr(self,"virtual_workspace_required",False):return None
 
         self._refresh_window_capture()
         window_bounds = self._window_capture_bounds

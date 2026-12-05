@@ -38,14 +38,23 @@ def launch_environment(child: str, base: Optional[Mapping[str, str]] = None) -> 
 def send_command(child: str, command: Mapping[str, Any], timeout: float = 2.0) -> dict[str, Any]:
     payload = json.dumps(dict(command), separators=(",", ":")).encode("utf-8") + b"\n"
     path = socket_path(child)
+    budget=max(.1,min(float(timeout),10.0))
+    if len(payload)>128*1024:return {"ok":False,"error":"request budget"}
+    deadline=time.monotonic()+budget
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    client.settimeout(max(0.1, float(timeout)))
+    client.settimeout(budget)
     try:
         client.connect(str(path))
+        remaining=deadline-time.monotonic()
+        if remaining<=0:raise TimeoutError("workspace request deadline")
+        client.settimeout(remaining)
         client.sendall(payload)
         response = b""
         while not response.endswith(b"\n") and len(response) < 1024 * 1024:
-            chunk = client.recv(65536)
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise TimeoutError("workspace response deadline")
+            client.settimeout(remaining)
+            chunk = client.recv(min(65536,1024*1024+1-len(response)))
             if not chunk:
                 break
             response += chunk
@@ -54,6 +63,7 @@ def send_command(child: str, command: Mapping[str, Any], timeout: float = 2.0) -
     finally:
         client.close()
     try:
+        if not response.endswith(b"\n") or len(response)>1024*1024:return {"ok":False,"error":"incomplete or oversized response"}
         decoded = json.loads(response.decode("utf-8"))
         return decoded if isinstance(decoded, dict) else {"ok": False, "error": "invalid response"}
     except Exception as exc:

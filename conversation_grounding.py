@@ -118,6 +118,12 @@ def _query(text, discourse):
     # Only remove a supplied identity's comma-marked vocative, not arbitrary names.
     parsed,suffix=language_surface_projection(text)
     parsed=parsed.replace('？','?')
+    question_projection = None
+    polite=re.fullmatch(r'(?:please\s+)?(?:can|could|would|will) you tell me where (.{1,160}) (is|are|was|were)\?',parsed,re.I)
+    if polite and not re.search(r'\b(?:not|never|if|unless|and|or)\b|[,;:]',polite.group(1),re.I):
+        projected='Where '+polite.group(2)+' '+polite.group(1)+'?'
+        question_projection={'source':parsed,'projected':projected,'scope':'polite embedded locative; no action authority'}
+        parsed=projected
     for alias in (discourse.get('self') or {}).get('aliases',[])[:8]:
         if isinstance(alias,str) and len(alias)<=80:
             parsed=re.sub(r'^'+re.escape(alias)+r',\s+','',parsed,flags=re.I)
@@ -140,7 +146,7 @@ def _query(text, discourse):
     return {'slot':slot,'agent_key':list(agent) if agent else None,'predicate':event['predicate'],
             'theme':theme,'tense':event.get('tense'),'negated':event.get('negated',False),
             'subject_surface':subject if slot=='location' else event.get('agent_surface'),
-            'source_analysis':record,'source_surface':text,'uninterpreted_suffix':suffix,'heuristic_only':True}
+            'question_projection':question_projection,'source_analysis':record,'source_surface':text,'uninterpreted_suffix':suffix,'heuristic_only':True}
 
 
 def _realise_attributed_claim(row, recipient_id, intent):

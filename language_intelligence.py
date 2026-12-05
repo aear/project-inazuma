@@ -205,12 +205,19 @@ def _clause(words: list[str], *, clause_id: str, parent: str | None = None) -> d
         subject_words = words[:candidates[0] if auxiliary else verb_at] if verb_at is not None else []
     if len(subject_words) > 1 and subject_words[-1] == "never":
         subject_words = subject_words[:-1]
+    locative_boundary = None
+    if inverted and auxiliary is None and predicate == "be" and question_word is None:
+        locative_boundary = next((i for i in range(front+2,len(words))
+                                  if words[i] in {"in","on","under","above","below","beside","near","behind","inside","outside","at"}
+                                  or words[i:i+2]==["next","to"]),None)
+        if locative_boundary is not None:
+            subject_words=[word for word in words[front+1:locative_boundary] if word not in {"not","never"}]
     subject = " ".join(subject_words) or None
     negated = any(word in {"not", "never"} for word in words)
     arguments: dict[str, Any] = {}
     tail_start = verb_at + 1 if verb_at is not None else len(words)
     if inverted and auxiliary is None and predicate == "be":
-        tail_start = len(words) if question_word == "where" else front + 2
+        tail_start = len(words) if question_word == "where" else (locative_boundary if locative_boundary is not None else front + 2)
     tail = [word for word in words[tail_start:] if word not in {"not", "never", ".", "!", "?", ","}]
     voice = "active"
     # Preserve semantic roles across passive/active forms; do not invent a by-agent.

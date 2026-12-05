@@ -2762,6 +2762,14 @@ _REGISTRY = {
         ModuleVersion("conversation_delivery_fidelity", "V1", "Pinned repair/selected-gloss rendering before transport-aware fidelity guards", lambda: __import__("benchmarks.benchmark_conversation_delivery_fidelity", fromlist=["assess"]).assess("V1")),
         ModuleVersion("conversation_delivery_fidelity", "V2", "Flattened transport repair budget and selected-English literal correspondence", lambda: __import__("benchmarks.benchmark_conversation_delivery_fidelity", fromlist=["assess"]).assess("V2")),
     ),
+    "desktop_responsiveness": (
+        ModuleVersion("desktop_responsiveness", "V1", "Pinned synchronous native display and monitor calls", lambda: __import__("benchmarks.benchmark_desktop_responsiveness", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("desktop_responsiveness", "V2", "Bounded native helpers, responsive monitor, socket deadlines and connection recovery", lambda: __import__("benchmarks.benchmark_desktop_responsiveness", fromlist=["assess"]).assess("V2")),
+    ),
+    "language_location_questions": (
+        ModuleVersion("language_location_questions", "V1", "Pinned short copula and direct location questions", lambda: __import__("benchmarks.benchmark_language_location_questions", fromlist=["assess"]).assess("V1")),
+        ModuleVersion("language_location_questions", "V2", "Multiword locative polar subjects and source-preserving polite locative requests", lambda: __import__("benchmarks.benchmark_language_location_questions", fromlist=["assess"]).assess("V2")),
+    ),
     "drawing_references": (
         ModuleVersion("drawing_references", "V1", "Pinned paint without optional multi-image references", lambda: __import__("benchmarks.benchmark_drawing_references", fromlist=["assess"]).assess("V1")),
         ModuleVersion("drawing_references", "V2", "Voluntary scoped image references and bounded catalogue browsing", lambda: __import__("benchmarks.benchmark_drawing_references", fromlist=["assess"]).assess("V2")),
@@ -2988,7 +2996,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

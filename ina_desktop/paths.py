@@ -12,20 +12,27 @@ def workspace_root(child: str) -> Path:
     return memory_root(child) / "virtual_workspace"
 
 
+def control_root(child: str) -> Path:
+    # Status, sockets and locks are rebuildable runtime state. Shared media and
+    # deliberate captures keep their durable paths; no existing files move.
+    from storage_layout import fast_runtime_path
+    return fast_runtime_path(child, "status.json", workspace_root(child)/"status.json", subdir="desktop").parent
+
+
 def status_path(child: str) -> Path:
-    return workspace_root(child) / "status.json"
+    return control_root(child) / "status.json"
 
 
 def socket_path(child: str) -> Path:
-    return workspace_root(child) / "control.sock"
+    return control_root(child) / "control.sock"
 
 
 def lock_path(child: str) -> Path:
-    return workspace_root(child) / "service.lock"
+    return control_root(child) / "service.lock"
 
 
 def viewer_lock_path(child: str) -> Path:
-    return workspace_root(child) / "viewer.lock"
+    return control_root(child) / "viewer.lock"
 
 
 def share_root(child: str) -> Path:

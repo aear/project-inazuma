@@ -11,7 +11,8 @@ from pathlib import Path
 from config_layers import load_config
 from ina_desktop.client import send_command, workspace_status
 from ina_desktop.paths import viewer_lock_path
-from ina_desktop.x11 import X11Desktop
+from ina_desktop.viewer_io import ViewerIO
+import queue
 
 try:
     import fcntl
@@ -22,7 +23,13 @@ except Exception:  # pragma: no cover
 class WorkspaceViewer:
     def __init__(self, child: str) -> None:
         self.child = str(child)
-        self.desktop: X11Desktop | None = None
+        self.desktop = None
+        self.io = ViewerIO(self.child)
+        self._frame_pending = False
+        self._closed = False
+        self._next_frame = 0.0
+        self._last_frame = None
+        self.preview_size = (0,0)
         self.source_size = (1920, 1080)
         self.root = tk.Tk()
         self.root.title(f"Ina Virtual Desktop — {self.child}")
@@ -32,6 +39,8 @@ class WorkspaceViewer:
         toolbar.pack(fill="x")
         tk.Button(toolbar, text="Tile windows", command=self.tile).pack(side="left", padx=4, pady=4)
         tk.Button(toolbar, text="Next window", command=self.next_window).pack(side="left", padx=4, pady=4)
+        tk.Button(toolbar, text="Reconnect", command=self.reconnect).pack(side="left", padx=4, pady=4)
+        tk.Button(toolbar, text="Check desktop", command=self.check_health).pack(side="left", padx=4, pady=4)
         tk.Button(toolbar, text="Refresh", command=self.refresh_now).pack(side="left", padx=4, pady=4)
         self.status_var = tk.StringVar(value="Connecting to Ina's workspace…")
         tk.Label(toolbar, textvariable=self.status_var, fg="#d8deef", bg="#151923").pack(side="left", padx=10)
@@ -42,28 +51,55 @@ class WorkspaceViewer:
         self._last_motion = 0.0
         self._bind_input()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
-        self.root.after(50, self._connect)
+        self.root.after(50, self._poll)
 
-    def _connect(self) -> None:
-        status = workspace_status(self.child)
-        if not status.get("ready"):
-            if status.get("status") in {"failed", "blocked"}:
-                self.status_var.set(f"Workspace unavailable: {status.get('error', 'unknown error')}")
-                self.root.after(5000, self._connect)
-                return
-            self.root.after(250, self._connect)
-            return
+    def _command(self, action, **fields):
+        if not self.io.submit({"kind":"command","command":{"action":action,**fields}}):
+            self.status_var.set("Input queue busy; controls were not replayed")
+            # Replace queued work with a release request to avoid held buttons.
+            while True:
+                try:self.io.jobs.get_nowait()
+                except queue.Empty:break
+            self._frame_pending=False
+            self.io.submit({"kind":"command","command":{"action":"release_inputs"}})
+
+    def _poll(self):
+        if self._closed:return
+        for _ in range(20):
+            try:
+                result=self.io.frames.get_nowait() if not self.io.frames.empty() else self.io.results.get_nowait()
+            except queue.Empty:break
+            if result['kind']=='frame':
+                self._frame_pending=False
+                if result.get('ok'):
+                    self._paint_frame(result)
+                else:
+                    self.status_var.set("No fresh frame: "+str(result.get('error','unavailable')))
+                    self._next_frame=time.monotonic()+1
+            elif not result.get('ok'):
+                self.status_var.set("Control unavailable: "+str(result.get('error','no response')))
+            elif result.get('display')=='responsive':
+                self.status_var.set("Desktop service and display responded · app responsiveness unassessed")
+        now=time.monotonic()
+        if self._last_frame is not None and now-self._last_frame>2:
+            self.status_var.set(f"Last frame {now-self._last_frame:.1f}s ago · waiting for display")
+        if not self._frame_pending and now>=self._next_frame:self.refresh_now()
+        self.root.after(50,self._poll)
+
+    def _paint_frame(self,result):
         try:
-            self.desktop = X11Desktop(str(status["display"]))
-            self.source_size = self.desktop.size()
+            photo=tk.PhotoImage(data=result['ppm'],format='PPM')
+            self.canvas.itemconfigure(self.image_id,image=photo)
+            self.photo=photo
+            self.source_size=result['source_size'];self.preview_size=result['preview_size']
+            self._last_frame=time.monotonic()
+            self.status_var.set(f"Frame received · {result['elapsed_ms']:.0f} ms · app responsiveness unassessed")
         except Exception as exc:
-            self.status_var.set(f"Display connection failed: {exc}")
-            self.root.after(1000, self._connect)
-            return
-        audio = status.get("audio") if isinstance(status.get("audio"), dict) else {}
-        audio_text = "audio isolated" if audio.get("ready") else "audio unavailable"
-        self.status_var.set(f"{status['display']} · {self.source_size[0]}×{self.source_size[1]} · {audio_text}")
-        self.refresh_now()
+            self.status_var.set("Frame could not be displayed: "+type(exc).__name__)
+            self._next_frame=time.monotonic()+1
+
+    def reconnect(self):self._command('reconnect_display')
+    def check_health(self):self._command('health')
 
     def _bind_input(self) -> None:
         self.canvas.bind("<Motion>", self._motion)
@@ -73,93 +109,47 @@ class WorkspaceViewer:
         self.canvas.bind("<KeyPress>", self._key_press)
         self.canvas.bind("<KeyRelease>", self._key_release)
 
-    def _coords(self, event) -> tuple[int, int]:
-        canvas_width = max(1, self.canvas.winfo_width())
-        canvas_height = max(1, self.canvas.winfo_height())
-        return (
-            max(0, min(self.source_size[0] - 1, round(event.x * self.source_size[0] / canvas_width))),
-            max(0, min(self.source_size[1] - 1, round(event.y * self.source_size[1] / canvas_height))),
-        )
+    def _coords(self,event):
+        width,height=self.preview_size
+        if width<=0 or height<=0 or not 0<=event.x<width or not 0<=event.y<height:return None
+        return (min(self.source_size[0]-1,round(event.x*self.source_size[0]/width)),
+                min(self.source_size[1]-1,round(event.y*self.source_size[1]/height)))
+    def _motion(self,event):
+        coords=self._coords(event)
+        now=time.monotonic()
+        if coords and now-self._last_motion>=.05:
+            self._last_motion=now;self._command('mouse_move',x=coords[0],y=coords[1])
+    def _button_press(self,event):
+        coords=self._coords(event)
+        if coords:
+            self.canvas.focus_set();self._command('mouse_move',x=coords[0],y=coords[1]);self._command('mouse_button',button=event.num,pressed=True)
+    def _button_release(self,event):self._command('mouse_button',button=event.num,pressed=False)
+    def _wheel(self,event):
+        button=4 if event.delta>0 else 5
+        self._command('mouse_button',button=button,pressed=True);self._command('mouse_button',button=button,pressed=False)
+    def _key_press(self,event):
+        if event.keysym:self._command('key',keysym=event.keysym,pressed=True)
+    def _key_release(self,event):
+        if event.keysym:self._command('key',keysym=event.keysym,pressed=False)
+    def tile(self):self._command('tile')
+    def next_window(self):self._command('next_window')
+    def refresh_now(self):
+        if self._closed or self._frame_pending:return
+        width=min(4096,max(1,self.canvas.winfo_width()));height=min(2160,max(1,self.canvas.winfo_height()))
+        if self.io.submit({'kind':'frame','width':width,'height':height}):self._frame_pending=True
+        self._next_frame=time.monotonic()+.25
 
-    def _motion(self, event) -> None:
-        if self.desktop is None:
-            return
-        now = time.monotonic()
-        if now - self._last_motion < 1 / 60:
-            return
-        self._last_motion = now
-        self.desktop.mouse_move(*self._coords(event))
+    def close(self):
+        self._command('release_inputs')
+        self._closed=True
+        self.io.close()
+        self._close_deadline=time.monotonic()+2
+        self._finish_close()
 
-    def _button_press(self, event) -> None:
-        if self.desktop is None:
-            return
-        self.canvas.focus_set()
-        self.desktop.mouse_move(*self._coords(event))
-        self.desktop.mouse_button(event.num, True)
-
-    def _button_release(self, event) -> None:
-        if self.desktop is not None:
-            self.desktop.mouse_button(event.num, False)
-
-    def _wheel(self, event) -> None:
-        if self.desktop is None:
-            return
-        button = 4 if event.delta > 0 else 5
-        self.desktop.mouse_button(button, True)
-        self.desktop.mouse_button(button, False)
-
-    def _key_press(self, event) -> None:
-        if self.desktop is not None and event.keysym:
-            try:
-                self.desktop.key(event.keysym, True)
-            except ValueError:
-                pass
-
-    def _key_release(self, event) -> None:
-        if self.desktop is not None and event.keysym:
-            try:
-                self.desktop.key(event.keysym, False)
-            except ValueError:
-                pass
-
-    def tile(self) -> None:
-        result = send_command(self.child, {"action": "tile"})
-        if not result.get("ok"):
-            self.status_var.set(f"Tile failed: {result.get('error')}")
-
-    def next_window(self) -> None:
-        result = send_command(self.child, {"action": "next_window"})
-        if not result.get("ok"):
-            self.status_var.set(f"Window focus failed: {result.get('error')}")
-
-    def refresh_now(self) -> None:
-        if self.desktop is None:
-            return
-        try:
-            frame = self.desktop.capture()
-            height, width = frame.shape[:2]
-            target_width = max(1, self.canvas.winfo_width())
-            target_height = max(1, self.canvas.winfo_height())
-            step = max(1, min(width // target_width if target_width else 1,
-                              height // target_height if target_height else 1))
-            if step > 1 and hasattr(frame, "__getitem__"):
-                frame = frame[::step, ::step]
-            if hasattr(frame, "ppm"):
-                ppm = frame.ppm(max_width=target_width, max_height=target_height)
-            else:
-                header = f"P6\n{frame.shape[1]} {frame.shape[0]}\n255\n".encode("ascii")
-                ppm = header + frame.tobytes()
-            self.photo = tk.PhotoImage(data=ppm, format="PPM")
-            self.canvas.itemconfigure(self.image_id, image=self.photo)
-            self.canvas.scale("all", 0, 0, 1, 1)
-        except Exception as exc:
-            self.status_var.set(f"Capture failed: {exc}")
-        self.root.after(250, self.refresh_now)
-
-    def close(self) -> None:
-        if self.desktop is not None:
-            self.desktop.close()
-        self.root.destroy()
+    def _finish_close(self):
+        if not self.io.thread.is_alive() or time.monotonic()>=self._close_deadline:
+            self.root.destroy()
+        else:self.root.after(50,self._finish_close)
 
     def run(self) -> None:
         self.root.mainloop()

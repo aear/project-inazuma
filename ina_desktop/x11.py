@@ -65,6 +65,8 @@ class X11Desktop:
             raise RuntimeError(f"cannot open X display {self.display_name}")
         self.root = int(self.x11.XDefaultRootWindow(self.display))
         self._lock = threading.RLock()
+        self._pressed_keys = set()
+        self._pressed_buttons = set()
 
     def _configure_functions(self) -> None:
         display_p = ctypes.c_void_p
@@ -106,6 +108,10 @@ class X11Desktop:
         self.x11.XKeysymToKeycode.argtypes = [display_p, ctypes.c_ulong]
         self.x11.XKeysymToKeycode.restype = ctypes.c_uint
         self.x11.XFlush.argtypes = [display_p]
+        self.x11.XQueryKeymap.argtypes = [display_p,ctypes.POINTER(ctypes.c_char)]
+        self.x11.XQueryKeymap.restype = ctypes.c_int
+        self.x11.XGetPointerMapping.argtypes = [display_p,ctypes.POINTER(ctypes.c_ubyte),ctypes.c_int]
+        self.x11.XGetPointerMapping.restype = ctypes.c_int
         self.xtst.XTestFakeMotionEvent.argtypes = [display_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_ulong]
         self.xtst.XTestFakeButtonEvent.argtypes = [display_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
         self.xtst.XTestFakeKeyEvent.argtypes = [display_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
@@ -307,6 +313,7 @@ class X11Desktop:
     def mouse_button(self, button: int, pressed: bool) -> None:
         with self._lock:
             self.xtst.XTestFakeButtonEvent(self.display, max(1, int(button)), bool(pressed), 0)
+            (self._pressed_buttons.add if pressed else self._pressed_buttons.discard)(max(1,int(button)))
             self.x11.XFlush(self.display)
 
     def key(self, keysym: str, pressed: bool) -> None:
@@ -316,6 +323,7 @@ class X11Desktop:
             raise ValueError(f"unknown X keysym: {keysym}")
         with self._lock:
             self.xtst.XTestFakeKeyEvent(self.display, keycode, bool(pressed), 0)
+            (self._pressed_keys.add if pressed else self._pressed_keys.discard)(str(keysym))
             self.x11.XFlush(self.display)
 
     def type_text(self, text: str) -> None:
@@ -332,19 +340,37 @@ class X11Desktop:
         }
         shifted = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ~!@#$%^&*()_+{}|:\"<>?")
         shift_down = False
-        for char in str(text):
-            name = "space" if char == " " else "Return" if char == "\n" else keysyms.get(char, char)
-            needs_shift = char in shifted
-            if needs_shift and not shift_down:
-                self.key("Shift_L", True)
-                shift_down = True
-            elif shift_down and not needs_shift:
+        try:
+            for char in str(text):
+                name = "space" if char == " " else "Return" if char == "\n" else keysyms.get(char, char)
+                needs_shift = char in shifted
+                if needs_shift and not shift_down:
+                    self.key("Shift_L", True)
+                    shift_down = True
+                elif shift_down and not needs_shift:
+                    self.key("Shift_L", False)
+                    shift_down = False
+                self.key(name, True)
+                self.key(name, False)
+        finally:
+            if shift_down:
                 self.key("Shift_L", False)
-                shift_down = False
-            self.key(name, True)
-            self.key(name, False)
-        if shift_down:
-            self.key("Shift_L", False)
+
+    def release_inputs(self):
+        # Explicit recovery can clear keys held by a lost connection too; this
+        # queries only Ina's selected virtual display, never the host display.
+        with self._lock:
+            keymap=ctypes.create_string_buffer(32)
+            if not self.x11.XQueryKeymap(self.display,keymap):raise RuntimeError("input state unavailable")
+            for keycode in range(8,256):
+                if keymap.raw[keycode//8] & (1<<(keycode%8)):
+                    self.xtst.XTestFakeKeyEvent(self.display,keycode,False,0)
+            mapping=(ctypes.c_ubyte*32)()
+            count=self.x11.XGetPointerMapping(self.display,mapping,32)
+            if not 0<=count<=32:raise RuntimeError("pointer mapping budget")
+            for button in range(1,count+1):self.xtst.XTestFakeButtonEvent(self.display,button,False,0)
+            self.x11.XFlush(self.display)
+            self._pressed_keys.clear();self._pressed_buttons.clear()
 
     def save_ppm(self, path: Path | str) -> Path:
         frame = self._capture_rgb()

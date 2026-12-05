@@ -19,7 +19,7 @@ from config_layers import load_config
 from io_utils import atomic_write_json
 from .audio import ensure_audio_buses, unload_audio_buses
 from .paths import display_number, lock_path, share_root, socket_path, status_path, workspace_root
-from .x11 import X11Desktop
+from .worker import BoundedDesktop as X11Desktop, DisplayUnavailable
 
 try:
     import fcntl
@@ -32,6 +32,9 @@ def workspace_control_api_payload() -> dict[str, Any]:
     return {
         "version": 1,
         "commands": [
+            {"action": "health", "arguments": {}, "scope": "bounded X-server probe; app responsiveness unassessed"},
+            {"action": "reconnect_display", "arguments": {}, "scope": "replace the display connection only; never restart apps or Xvfb"},
+            {"action": "release_inputs", "arguments": {}},
             {"action": "windows", "arguments": {}},
             {
                 "action": "focus_tool",
@@ -96,8 +99,8 @@ class VirtualWorkspaceService:
         input_enabled: bool = True, share_bus_enabled: bool = True,
     ) -> None:
         self.child = str(child)
-        self.width = max(800, int(width))
-        self.height = max(600, int(height))
+        self.width = min(4096, max(800, int(width)))
+        self.height = min(2160, max(600, int(height)))
         self.input_enabled = bool(input_enabled)
         self.share_bus_enabled = bool(share_bus_enabled)
         self.root = workspace_root(self.child)
@@ -146,7 +149,7 @@ class VirtualWorkspaceService:
                 env["LD_LIBRARY_PATH"] = host_lib + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
             process = subprocess.Popen(
                 command, cwd=str(Path(__file__).resolve().parents[1]), env=env,
-                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
                 start_new_session=True,
             )
             deadline = time.monotonic() + 5.0
@@ -163,7 +166,7 @@ class VirtualWorkspaceService:
                 self.display = display
                 return
             error = ""
-            if process.stderr is not None:
+            if process.poll() is not None and process.stderr is not None:
                 try:
                     error = process.stderr.read(1000)
                 except Exception:
@@ -171,9 +174,27 @@ class VirtualWorkspaceService:
             errors.append(f"{display}: {error.strip() or 'not ready'}")
             if process.poll() is None:
                 process.terminate()
+                try:process.wait(timeout=.25)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    try:process.wait(timeout=.25)
+                    except subprocess.TimeoutExpired:raise RuntimeError("display child did not exit; startup deferred")
         raise RuntimeError("; ".join(errors[-3:]))
 
     def _dispatch(self, request: dict[str, Any]) -> dict[str, Any]:
+        action = str(request.get("action") or "").strip().lower()
+        if action == "status":
+            return {"ok": True, **self.state, "observed_at": _now(),
+                    "display_health": getattr(self.desktop, "last_health", {"status":"not_probed"})}
+        if action == "reconnect_display":
+            if self.xvfb is None or self.xvfb.poll() is not None:
+                return {"ok":False,"error":"virtual display is offline; connection-only recovery unavailable"}
+            if self.desktop is not None:self.desktop.close()
+            try:
+                self.desktop = X11Desktop(self.display)
+                self.desktop.release_inputs()
+            except Exception as exc:return {"ok":False,"error":type(exc).__name__,"apps_restarted":False}
+            return {"ok":True,"apps_restarted":False,"connection_replaced":True}
         desktop = self.desktop
         if desktop is None:
             return {"ok": False, "error": "display unavailable"}
@@ -184,9 +205,19 @@ class VirtualWorkspaceService:
         }
         if action in input_actions and not self.input_enabled:
             return {"ok": False, "error": "workspace input is disabled by policy"}
-        if action == "status":
-            return {"ok": True, **self.state}
-        if action == "mouse_move":
+        if action == "health":
+            try:
+                size=desktop.size()
+                return {"ok":True,"service":"responsive","display":"responsive","resolution":size,
+                        "application_responsiveness":"not_assessed","observed_at":_now(),
+                        "display_health":getattr(desktop,"last_health",{})}
+            except (DisplayUnavailable, OSError, ValueError):
+                return {"ok":False,"service":"responsive","display":"unavailable",
+                        "application_responsiveness":"not_assessed","observed_at":_now(),
+                        "display_health":getattr(desktop,"last_health",{})}
+        if action == "release_inputs":
+            desktop.release_inputs()
+        elif action == "mouse_move":
             desktop.mouse_move(int(request.get("x", 0)), int(request.get("y", 0)))
         elif action == "mouse_button":
             desktop.mouse_button(int(request.get("button", 1)), bool(request.get("pressed", True)))
@@ -308,18 +339,31 @@ class VirtualWorkspaceService:
             except OSError:
                 break
             with connection:
-                try:
-                    raw = b""
-                    while not raw.endswith(b"\n") and len(raw) <= 1024 * 1024:
-                        chunk = connection.recv(65536)
-                        if not chunk:
-                            break
-                        raw += chunk
-                    request = json.loads(raw.decode("utf-8"))
-                    response = self._dispatch(request if isinstance(request, dict) else {})
-                except Exception as exc:
-                    response = {"ok": False, "error": str(exc)}
-                connection.sendall(json.dumps(response, separators=(",", ":")).encode("utf-8") + b"\n")
+                self._handle_connection(connection)
+
+    def _handle_connection(self, connection) -> None:
+        """One request, absolute receive deadline, bounded reply; a peer cannot own the loop."""
+        deadline=time.monotonic()+.5
+        try:
+            raw=bytearray()
+            while not raw.endswith(b"\n"):
+                remaining=deadline-time.monotonic()
+                if remaining<=0:raise TimeoutError("request deadline")
+                connection.settimeout(remaining)
+                chunk=connection.recv(min(65536,128*1024+1-len(raw)))
+                if not chunk:raise ValueError("incomplete request")
+                raw.extend(chunk)
+                if len(raw)>128*1024:raise ValueError("request budget")
+            request=json.loads(raw)
+            response=self._dispatch(request if isinstance(request,dict) else {})
+        except Exception as exc:
+            response={"ok":False,"error":type(exc).__name__}
+        try:
+            connection.settimeout(.5)
+            connection.sendall(json.dumps(response,separators=(",", ":")).encode()+b"\n")
+        except OSError:
+            # A viewer that closes/times out must not shut down Ina's display.
+            pass
 
     def run(self) -> int:
         try:
