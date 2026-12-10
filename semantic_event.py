@@ -41,6 +41,9 @@ def build_semantic_event(text: str, discourse: Mapping[str, Any] | None = None) 
                 for role, value in dict(clause.get("arguments") or {}).items()
             },
             "tense": clause.get("tense"),
+            "aspect": clause.get("aspect", "simple"),
+            "aspect_surface": clause.get("aspect_surface"),
+            "agreement_number": clause.get("agreement_number"),
             "modality": clause.get("modality"),
             "negated": bool(clause.get("negated")),
             "negation_operator": clause.get("negation_operator"),
@@ -95,6 +98,8 @@ def build_native_intent(semantic_event: Mapping[str, Any]) -> dict[str, Any]:
         concepts.extend(role_concepts)
         if event.get("tense") and event.get("tense") != "present":
             grammar.append({"construction": "tense", "value": event.get("tense")})
+        if event.get("aspect", "simple") != "simple":
+            grammar.append({"construction": "aspect", "value": event.get("aspect"), "scope": event.get("id")})
         if event.get("modality"):
             grammar.append({"construction": "modality", "value": event.get("modality")})
         if event.get("negated"):

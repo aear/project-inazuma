@@ -129,7 +129,9 @@ def test_control_metadata_can_use_fast_storage_without_moving_shares(monkeypatch
     import ina_desktop.paths as paths
     monkeypatch.setattr('storage_layout.fast_runtime_path',lambda *a,**kw:tmp_path/'fast/status.json')
     assert paths.status_path('Fixture')==tmp_path/'fast/status.json'
-    assert paths.socket_path('Fixture')==tmp_path/'fast/control.sock'
+    monkeypatch.delenv('XDG_RUNTIME_DIR',raising=False)
+    assert paths.socket_path('Fixture').parent != paths.control_root('Fixture')
+    assert len(os.fsencode(paths.socket_path('Fixture'))) <= 100
     assert paths.share_root('Fixture')==Path('AI_Children/Fixture/memory/virtual_workspace/share')
 
 

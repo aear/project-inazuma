@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 import re
 from expression_core import TextRealiser, text_expression_guidance, INTENT_SCHEMA
-from language_intelligence import _VERBS, _MODALS
+from language_intelligence import _VERBS, _MODALS, _lemma_word
 
 _IRREGULAR = {'be':('was','been'),'give':('gave','given'),'tell':('told','told'),
  'teach':('taught','taught'),'find':('found','found'),'keep':('kept','kept'),
@@ -85,6 +85,10 @@ def compose_selected_english(native_intent, expression_intent, *, choice='englis
         tense=e.get('tense') or 'present';modal=e.get('modality')
         if not isinstance(tense,str) or tense not in {'present','past'} or (modal and (not isinstance(modal,str) or modal not in _MODALS)):raise UnsupportedEnglish('unsupported_tense_or_modality')
         if modal and tense=='past':raise UnsupportedEnglish('past_modal_scope_not_supported')
+        aspect=e.get('aspect') or 'simple'
+        if not isinstance(aspect,str) or aspect not in {'simple','progressive'}:raise UnsupportedEnglish('unsupported_aspect')
+        if aspect=='progressive' and (modal or e.get('voice','active')!='active'):
+            raise UnsupportedEnglish('unsupported_progressive_scope')
         negative=e.get('negated',False)
         if not isinstance(negative,bool):raise UnsupportedEnglish('negation_must_be_explicit_boolean')
         if e.get('negation_operator')=='not' and not negative:raise UnsupportedEnglish('contradictory_negation_fields')
@@ -127,7 +131,13 @@ def compose_selected_english(native_intent, expression_intent, *, choice='englis
             inverted=bool(e.get('inverted'))
             if question in {'who', 'what'} and not subject_question and args.get('theme'):
                 raise UnsupportedEnglish('wh_question_slot_already_filled')
-            if modal:auxiliary=modal;lexical=verb
+            if aspect=='progressive':
+                form=e.get('aspect_surface')
+                if not isinstance(form,str) or not re.fullmatch(r'[a-z]{3,32}ing',form) or _lemma_word(form)!=verb:
+                    raise UnsupportedEnglish('progressive_form_not_supported')
+                auxiliary=('were' if plural else 'was') if tense=='past' else ('am' if subject=='I' else 'are' if plural else 'is')
+                lexical=form
+            elif modal:auxiliary=modal;lexical=verb
             elif verb=='be':
                 auxiliary=('were' if plural else 'was') if tense=='past' else ('am' if subject=='I' else 'are' if plural else 'is');lexical=None
             elif inverted or negative:auxiliary='did' if tense=='past' else 'does' if third else 'do';lexical=verb

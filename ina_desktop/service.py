@@ -18,6 +18,7 @@ from typing import Any
 from config_layers import load_config
 from io_utils import atomic_write_json
 from .audio import ensure_audio_buses, unload_audio_buses
+from .ipc import acquire_lock, bind_control_socket, remove_socket
 from .paths import display_number, lock_path, share_root, socket_path, status_path, workspace_root
 from .worker import BoundedDesktop as X11Desktop, DisplayUnavailable
 
@@ -321,16 +322,10 @@ class VirtualWorkspaceService:
 
     def _serve(self) -> None:
         path = socket_path(self.child)
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            pass
-        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        server.bind(str(path))
-        os.chmod(path, 0o600)
-        server.listen(8)
-        server.settimeout(1.0)
+        server, identity = bind_control_socket(path)
         self.server = server
+        self._socket_path = path
+        self._socket_identity = identity
         while not self.stop_event.is_set():
             try:
                 connection, _address = server.accept()
@@ -395,8 +390,8 @@ class VirtualWorkspaceService:
                 except Exception:
                     pass
             try:
-                socket_path(self.child).unlink()
-            except FileNotFoundError:
+                remove_socket(getattr(self, "_socket_path", None), getattr(self, "_socket_identity", None))
+            except OSError:
                 pass
             self._stop_workspace_devices()
             previous_status = self.state.get("status")
@@ -412,18 +407,7 @@ class VirtualWorkspaceService:
 
 
 def _lock(child: str):
-    path = lock_path(child)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle = path.open("w", encoding="utf-8")
-    if fcntl is not None:
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            handle.close()
-            return None
-    handle.write(str(os.getpid()))
-    handle.flush()
-    return handle
+    return acquire_lock(lock_path(child))
 
 
 def main() -> int:

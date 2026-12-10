@@ -37,7 +37,10 @@ def launch_environment(child: str, base: Optional[Mapping[str, str]] = None) -> 
 
 def send_command(child: str, command: Mapping[str, Any], timeout: float = 2.0) -> dict[str, Any]:
     payload = json.dumps(dict(command), separators=(",", ":")).encode("utf-8") + b"\n"
-    path = socket_path(child)
+    try:
+        path = socket_path(child)
+    except OSError as exc:
+        return {"ok": False, "error": str(exc)}
     budget=max(.1,min(float(timeout),10.0))
     if len(payload)>128*1024:return {"ok":False,"error":"request budget"}
     deadline=time.monotonic()+budget

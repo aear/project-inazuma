@@ -100,7 +100,7 @@ def observe_conversation_turn(turn, discourse):
     speaker_id=_label(speaker.get('id'));speaker_name=_label(speaker.get('name'),80)
     if not speaker_id or speaker_id=='unknown' or not speaker_name: return base
     payload={'agent_key':list(agent),'predicate':event['predicate'],'theme':theme,
-             'tense':event.get('tense'),'modality':event.get('modality'),
+             'tense':event.get('tense'),'aspect':event.get('aspect','simple'),'modality':event.get('modality'),
              'negated':event.get('negated',False),'negation_operator':event.get('negation_operator')}
     return {**base,'status':'observed_claim','source_id':source,
             'backend_message_id':_label(turn.get('backend_message_id')),
@@ -144,7 +144,7 @@ def _query(text, discourse):
     elif kind is None and event.get('inverted') and agent is not None and theme: slot='polarity'
     else: return None
     return {'slot':slot,'agent_key':list(agent) if agent else None,'predicate':event['predicate'],
-            'theme':theme,'tense':event.get('tense'),'negated':event.get('negated',False),
+            'theme':theme,'tense':event.get('tense'),'aspect':event.get('aspect','simple'),'negated':event.get('negated',False),
             'subject_surface':subject if slot=='location' else event.get('agent_surface'),
             'question_projection':question_projection,'source_analysis':record,'source_surface':text,'uninterpreted_suffix':suffix,'heuristic_only':True}
 
@@ -237,14 +237,14 @@ def plan_conversation_reply(text, scene, *, discourse=None, comprehension=None):
         if not row['repair_requested'] or not row['repair_target']:continue
         for old in rows:
             if old is row:break
-            same=all(row['relation'][k]==old['relation'][k] for k in ('agent_key','predicate','tense'))
+            same=all(row['relation'][k]==old['relation'][k] for k in ('agent_key','predicate','tense','aspect'))
             if row['repair_target'] in {old['source_id'],old.get('backend_message_id')} and same and row['speaker_id']==old['speaker_id']:
                 retired.add(old['source_id']);result['repairs'].append({'original':old['source_id'],'revision':row['source_id'],'truth_certified':False})
     matched=[]
     for row in rows:
         if row['source_id'] in retired:continue
         rel=row['relation']
-        if rel['predicate']!=query['predicate'] or rel['tense']!=query['tense']:continue
+        if rel['predicate']!=query['predicate'] or rel['tense']!=query['tense'] or rel.get('aspect','simple')!=query.get('aspect','simple'):continue
         if query['agent_key'] is not None and rel['agent_key']!=query['agent_key']:continue
         if query['slot'] in {'agent','polarity'} and rel['theme']!=query['theme']:continue
         if query['slot']=='location' and not _LOCATION.match(rel['theme']):continue

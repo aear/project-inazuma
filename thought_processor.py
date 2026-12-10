@@ -236,8 +236,11 @@ class ThoughtProcessor:
             raise ValueError(f"unknown guidance sources: {', '.join(unknown)}")
         thoughts: list[Thought] = []
         by_source: dict[str, list[Thought]] = {source: [] for source in self.GUIDANCE_SOURCES}
+        input_bounds = {"guidance": {}, "evidence": {}}
         for source in self.GUIDANCE_SOURCES:
-            for item in tuple(guidance.get(source) or ())[:16]:
+            supplied = list(islice(guidance.get(source) or (), 17))
+            input_bounds["guidance"][source] = {"admitted": min(len(supplied), 16), "truncated": len(supplied) > 16}
+            for item in supplied[:16]:
                 if isinstance(item, Thought):
                     thought = Thought(
                         thought_id=item.thought_id, mode=item.mode, content=item.content,
@@ -269,7 +272,9 @@ class ThoughtProcessor:
                 thoughts.append(thought)
                 by_source[source].append(thought)
         resolved_evidence = []
-        for row in tuple(evidence)[:128]:
+        supplied_evidence = list(islice(evidence, 129))
+        input_bounds["evidence"] = {"admitted": min(len(supplied_evidence), 128), "truncated": len(supplied_evidence) > 128}
+        for row in supplied_evidence[:128]:
             resolved = dict(row)
             if not resolved.get("thought_id"):
                 source = str(resolved.get("source") or "")
@@ -288,6 +293,7 @@ class ThoughtProcessor:
             "context_id": context.context_id if context else "",
             "thoughts": [thought.as_dict() for thought in thoughts],
             "decision": decision.as_dict(),
+            "input_bounds": input_bounds,
             "guidance_coverage": {
                 source: len(by_source[source]) for source in self.GUIDANCE_SOURCES
             },

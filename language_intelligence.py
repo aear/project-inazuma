@@ -191,6 +191,14 @@ def _clause(words: list[str], *, clause_id: str, parent: str | None = None) -> d
         first, second = candidates[:2]
         is_aux = _lemma_word(words[first]) in {"do", "be", "have"} or words[first] in _MODALS
         between = words[first + 1:second]
+        # BE + a plain verb-like adjective ("is open") remains copular.
+        # Auxiliary recognition must preserve aspect, not flatten it to a habit.
+        auxiliary_lemma = _lemma_word(words[first])
+        participle = words[second] in _PASSIVE_PARTICIPLES or words[second].endswith("ed")
+        if auxiliary_lemma == "be":
+            is_aux = words[second].endswith("ing") or participle
+        elif auxiliary_lemma == "have":
+            is_aux = participle or words[second] in {"been", "gone", "done", "read"}
         if is_aux and (inverted or all(word in {"not", "never"} for word in between)):
             auxiliary, verb_at = words[first], second
     predicate_word = words[verb_at] if verb_at is not None else None
@@ -257,6 +265,10 @@ def _clause(words: list[str], *, clause_id: str, parent: str | None = None) -> d
                                  "exclusivity": "unresolved",
                                  "negation_scope": "unresolved" if negated else None})
     tense_word = auxiliary or predicate_word or ""
+    aspect = ("progressive" if auxiliary and _lemma_word(auxiliary) == "be" and str(predicate_word).endswith("ing")
+              else "perfect" if auxiliary and _lemma_word(auxiliary) == "have" else "simple")
+    agreement_number = ("plural" if tense_word in {"are", "were"} or subject in {"we", "they", "you"}
+                        else "singular" if tense_word in {"is", "was", "am"} else None)
     return {
         "id": clause_id, "parent_clause": parent, "subject": subject,
         "predicate": predicate, "arguments": arguments, "negated": negated,
@@ -264,6 +276,8 @@ def _clause(words: list[str], *, clause_id: str, parent: str | None = None) -> d
         "negation_scope": clause_id if negated else None,
         "tense": "past" if tense_word in _PAST or tense_word.endswith("ed") else "present",
         "modality": next((word for word in words if word in _MODALS), None),
+        "aspect": aspect, "aspect_surface": predicate_word if aspect == "progressive" else None,
+        "agreement_number": agreement_number,
         "voice": voice, "question_word": question_word, "inverted": inverted,
         "surface_words": words, "alternatives": alternatives,
     }
@@ -439,7 +453,7 @@ def analyze_utterance(text: str, *, context: Mapping[str, Any] | None = None, di
         "constructions": matches, "speech_act": pragmatic, "referents": referents,
         "discourse_state": discourse.snapshot(), "uncertainty": uncertainties,
         "whole_utterance_interpretations": alternatives[:8],
-        "origins": [make_origin("LanguageIntelligence", "V9", inputs={"text": text[:MAX_ANALYSIS_CHARACTERS], "incomplete": incomplete}, trigger="utterance_received")],
+        "origins": [make_origin("LanguageIntelligence", "V10", inputs={"text": text[:MAX_ANALYSIS_CHARACTERS], "incomplete": incomplete}, trigger="utterance_received")],
     }
 
 

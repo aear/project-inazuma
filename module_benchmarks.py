@@ -122,6 +122,9 @@ class ModuleBenchmarkResult:
     component_scores: dict[str, dict[str, Any]]
     run_at: str
     implementation_identity: dict[str, str] = field(default_factory=dict)
+    measurement_status: str = "measured"
+    measurement_scope: str = ""
+    resource_measurements: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -2653,6 +2656,31 @@ _HISTORY_BACKED_MODULES = {
 
 
 _REGISTRY = {
+    'desktop_ipc_ownership': (
+        ModuleVersion('desktop_ipc_ownership', 'V1', 'Pinned eager unlink and lock truncation', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['ownership']).ownership('V1')),
+        ModuleVersion('desktop_ipc_ownership', 'V2', 'Active endpoint and lock ownership preserved', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['ownership']).ownership('V2')),
+    ),
+    'benchmark_measurement_receipts': (
+        ModuleVersion('benchmark_measurement_receipts', 'V1', 'Pinned receipts omit unavailable status and scope', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['receipts']).receipts('V1')),
+        ModuleVersion('benchmark_measurement_receipts', 'V2', 'Unavailable status, scope and resource measurements retained', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['receipts']).receipts('V2')),
+    ),
+    'guided_decision_streams': (
+        ModuleVersion('guided_decision_streams', 'V1', 'Pinned eager input materialisation', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['cognition']).cognition('V1')),
+        ModuleVersion('guided_decision_streams', 'V2', 'Bounded guidance/evidence intake with partial-input diagnostics', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['cognition']).cognition('V2')),
+    ),
+    'desktop_socket_paths': (
+        ModuleVersion('desktop_socket_paths', 'V1', 'Pinned long storage endpoint', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["sockets"]).sockets("V1")),
+        ModuleVersion('desktop_socket_paths', 'V2', 'Private compact per-instance IPC', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["sockets"]).sockets("V2")),
+    ),
+    'language_aspect': (
+        ModuleVersion('language_aspect', 'V1', 'Pinned aspect flattening', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["language"]).language("V1")),
+        ModuleVersion('language_aspect', 'V2', 'Aspect and explicit agreement preserved', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["language"]).language("V2")),
+    ),
+    'continuity_recovery_capsule': (
+        ModuleVersion('continuity_recovery_capsule', 'V1', 'No historical capsule restore metric', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["recovery"]).recovery("V1")),
+        ModuleVersion('continuity_recovery_capsule', 'V2', 'Declared-inventory offline recovery checks', lambda: __import__("benchmarks.benchmark_maintenance", fromlist=["recovery"]).recovery("V2")),
+    ),
+
     "connectome_research": (
         ModuleVersion("connectome_research", "V1", "No governed connectome reference path", _connectome_research_v1),
         ModuleVersion("connectome_research", "V2", "Immutable references, copy-only mutation, and bounded EEG overlays", _connectome_research_v2),
@@ -2996,7 +3024,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"desktop_ipc_ownership", "benchmark_measurement_receipts", "guided_decision_streams", "desktop_socket_paths", "language_aspect", "continuity_recovery_capsule", "review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"
@@ -3011,6 +3039,9 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
             },
             run_at=datetime.now(timezone.utc).isoformat(),
             implementation_identity=identity,
+            measurement_status=str(outcome.get("status") or ("measured" if total else "not_assessed")),
+            measurement_scope=str(outcome.get("scope") or ""),
+            resource_measurements=dict(outcome.get("resources") or {}),
         ))
     return tuple(results)
 

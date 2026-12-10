@@ -11,6 +11,7 @@ from pathlib import Path
 from config_layers import load_config
 from ina_desktop.client import send_command, workspace_status
 from ina_desktop.paths import viewer_lock_path
+from ina_desktop.ipc import acquire_lock
 from ina_desktop.viewer_io import ViewerIO
 import queue
 
@@ -156,18 +157,7 @@ class WorkspaceViewer:
 
 
 def _viewer_lock(child: str):
-    path = viewer_lock_path(child)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle = path.open("w", encoding="utf-8")
-    if fcntl is not None:
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            handle.close()
-            return None
-    handle.write(str(os.getpid()))
-    handle.flush()
-    return handle
+    return acquire_lock(viewer_lock_path(child))
 
 
 def main() -> int:
