@@ -206,6 +206,12 @@ def plan_conversation_reply(text, scene, *, discourse=None, comprehension=None):
     if not isinstance(text,str) or len(text)>MAX_SOURCE_CHARS or not isinstance(scene,Mapping): return {**result,'status':'input_budget_exceeded'}
     frame=discourse if isinstance(discourse,Mapping) else scene.get('discourse')
     if not isinstance(frame,Mapping): return _question_repair(text, {**result,'status':'missing_discourse'}, 'missing_discourse', scene, comprehension)
+    from conversation_surface import evaluation_request
+    requested=evaluation_request(text,frame)
+    if requested is not None:
+        # An attributed conversation claim cannot stand in for Ina's own view.
+        # No structural repair, invented opinion, thought lookup or action follows.
+        return {**result,'status':'personal_evaluation_requested','evaluation_request':requested}
     query=_query(text,frame);result['query']=query
     if query is None: return _question_repair(text, {**result,'status':'unsupported_question'}, 'unsupported_question', scene, comprehension)
     turns=scene.get('turns') or []

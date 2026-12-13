@@ -234,6 +234,19 @@ def _continuity() -> tuple[list[tuple[str, str]], list[tuple[str, str, str, str,
         json.dumps(core, indent=2, default=str),
     ))
 
+    # A refresh reads an indexed metadata page, never goal text or reasoning.
+    from prospective_memory import ProspectiveMemory
+    try:
+        recorded=ProspectiveMemory(base).references(limit=8)
+    except Exception as exc:
+        recorded={"status":"unavailable","records":[],"reason":type(exc).__name__}
+    observed=0
+    for record in recorded.get('records',[]):observed+=1
+    rows.append(('Chosen goals / tasks / decisions',
+        f"{observed} available in bounded page" + (' · more available' if recorded.get('more') else ''),
+        'recorded intentions · '+str(recorded.get('status','unavailable')), '—',
+        json.dumps(recorded,indent=2,default=str)))
+
     cards = [
         ('Overall', _continuity_percent(overall)),
         ('Change', _continuity_delta(overall_delta)),

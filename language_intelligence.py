@@ -349,8 +349,12 @@ def analyze_utterance(text: str, *, context: Mapping[str, Any] | None = None, di
     )
     oversized = len(text) > MAX_ANALYSIS_CHARACTERS
     text = text[:MAX_ANALYSIS_CHARACTERS]
-    tokens = morphology(text)
-    incomplete = oversized or len(tokens) >= MAX_ANALYSIS_TOKENS
+    from conversation_surface import lexical_surface,opaque_links
+    links=opaque_links(text)
+    lexical=lexical_surface(text)
+    tokens = morphology(lexical)
+    # Removing an opaque argument must never certify a shorter full meaning.
+    incomplete = oversized or len(tokens) >= MAX_ANALYSIS_TOKENS or bool(links['references']) or not links['complete']
     clauses = _clauses(tokens)
     incomplete = incomplete or len(clauses) >= 8 or any(c.get("scope_incomplete") for c in clauses)
     for clause in clauses:
@@ -359,7 +363,7 @@ def analyze_utterance(text: str, *, context: Mapping[str, Any] | None = None, di
         for role, value in (clause.get("arguments") or {}).items():
             for name in re.findall(r"\b[A-Z][a-z]+\b", str(value)):
                 discourse.mention(name, role=role, turn=turn)
-    proper = [name for name in re.findall(r"\b[A-Z][a-z]+\b", text) if name.casefold() not in _PRONOUNS]
+    proper = [name for name in re.findall(r"\b[A-Z][a-z]+\b", lexical) if name.casefold() not in _PRONOUNS]
     for name in proper: discourse.mention(name, turn=turn)
     authoritative = context.get("discourse")
     def referent_candidates(surface: str) -> list[dict[str, Any]]:
@@ -382,7 +386,7 @@ def analyze_utterance(text: str, *, context: Mapping[str, Any] | None = None, di
                 "surface": subject, "relation": "subject", "candidates": candidates,
                 "resolved": resolved_id(subject, candidates),
             })
-    possessives = re.finditer(r"\b(his|her|their|my|your|our|its)\s+(\w+)|\b(\w+)['’]s\s+(\w+)", text[:MAX_ANALYSIS_CHARACTERS], re.I)
+    possessives = re.finditer(r"\b(his|her|their|my|your|our|its)\s+(\w+)|\b(\w+)['’]s\s+(\w+)", lexical[:MAX_ANALYSIS_CHARACTERS], re.I)
     possessive_matches = list(islice(possessives, 33))
     incomplete = incomplete or len(possessive_matches) > 32
     for possessive in possessive_matches[:32]:
@@ -453,7 +457,7 @@ def analyze_utterance(text: str, *, context: Mapping[str, Any] | None = None, di
         "constructions": matches, "speech_act": pragmatic, "referents": referents,
         "discourse_state": discourse.snapshot(), "uncertainty": uncertainties,
         "whole_utterance_interpretations": alternatives[:8],
-        "origins": [make_origin("LanguageIntelligence", "V10", inputs={"text": text[:MAX_ANALYSIS_CHARACTERS], "incomplete": incomplete}, trigger="utterance_received")],
+        "origins": [make_origin("LanguageIntelligence", "V11", inputs={"text": text[:MAX_ANALYSIS_CHARACTERS], "incomplete": incomplete}, trigger="utterance_received")],
     }
 
 

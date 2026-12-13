@@ -2656,6 +2656,23 @@ _HISTORY_BACKED_MODULES = {
 
 
 _REGISTRY = {
+    'language_links_evaluation': (
+        ModuleVersion('language_links_evaluation', 'V1', 'Pinned lexical links and unsupported opinion questions', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["language"]).language("V1")),
+        ModuleVersion('language_links_evaluation', 'V2', 'Opaque references and personal-evaluation structure', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["language"]).language("V2")),
+    ),
+    'local_media_references': (
+        ModuleVersion('local_media_references', 'V1', 'Pinned catalog without title matching', lambda: __import__("benchmarks.benchmark_local_media_reference", fromlist=["assess"]).assess("V1")),
+        ModuleVersion('local_media_references', 'V2', 'Chosen bounded local MP4/WAV references', lambda: __import__("benchmarks.benchmark_local_media_reference", fromlist=["assess"]).assess("V2")),
+    ),
+    'prospective_memory': (
+        ModuleVersion('prospective_memory', 'V1', 'No dedicated historical intention-store metric', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["intentions"]).intentions("V1")),
+        ModuleVersion('prospective_memory', 'V2', 'Chosen durable records, revisions and boot references', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["intentions"]).intentions("V2")),
+    ),
+    'prospective_memory_monitor': (
+        ModuleVersion('prospective_memory_monitor', 'V1', 'No chosen-intention metadata row', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["monitor"]).monitor("V1")),
+        ModuleVersion('prospective_memory_monitor', 'V2', 'Bounded metadata-only intention row', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["monitor"]).monitor("V2")),
+    ),
+
     'desktop_ipc_ownership': (
         ModuleVersion('desktop_ipc_ownership', 'V1', 'Pinned eager unlink and lock truncation', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['ownership']).ownership('V1')),
         ModuleVersion('desktop_ipc_ownership', 'V2', 'Active endpoint and lock ownership preserved', lambda: __import__('benchmarks.benchmark_maintenance', fromlist=['ownership']).ownership('V2')),
@@ -3024,7 +3041,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"desktop_ipc_ownership", "benchmark_measurement_receipts", "guided_decision_streams", "desktop_socket_paths", "language_aspect", "continuity_recovery_capsule", "review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"local_media_references", "language_links_evaluation", "prospective_memory", "prospective_memory_monitor", "desktop_ipc_ownership", "benchmark_measurement_receipts", "guided_decision_streams", "desktop_socket_paths", "language_aspect", "continuity_recovery_capsule", "review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

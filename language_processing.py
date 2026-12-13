@@ -1034,7 +1034,8 @@ def resolve_text_vocab_meanings(
     context: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """Resolve polysemous words from surrounding activation, with provenance."""
-    tokens = [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", text or "")]
+    from conversation_surface import lexical_surface
+    tokens = [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", lexical_surface(text or ""))]
     candidate_index = _build_text_vocab_word_candidate_index(links_payload)
     supplied = context.get("language_context_snapshot") if isinstance(context, dict) else None
     snapshot_context = dict(context) if isinstance(context, dict) else {}
@@ -2241,7 +2242,8 @@ def generate_symbolic_reply_from_text(
     Try to reply to a text prompt using Ina's known symbol vocabulary.
     Returns a dict with {"text", "symbols", "unknown"} or None if no match found.
     """
-    surface_tokens = [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", text)]
+    from conversation_surface import lexical_surface
+    surface_tokens = [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", lexical_surface(text))]
     tokens = list(surface_tokens)
     if not tokens:
         return None

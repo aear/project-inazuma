@@ -140,9 +140,21 @@ def analyze_characters(text, *, known_words=(), expansions=()):
                 begin=match.start(1)+tail[0].start();end=match.start(1)+tail[-1].end()
                 definitions.append((short,surface[begin:end],f'current_message:{begin}:{end}'))
                 break
+    from conversation_surface import opaque_links
+    links=opaque_links(surface)
+    links['complete']=links['complete'] and len(text)<=MAX_CHARACTERS
     queries=0;query_complete=True
     for form in forms:
         raw=form['surface'];comparison=form['comparison_form'];candidates=[]
+        a,b=form['span']
+        if not links['complete']:
+            form['candidates']=[];form['candidate_set_complete']=False
+            form['meaning_status']='unresolved_reference_budget';form['selection']='not_selected'
+            continue
+        if any(a<ref['source_span'][1] and b>ref['source_span'][0] for ref in links['references']):
+            form['candidates']=[];form['candidate_set_complete']=True
+            form['meaning_status']='opaque_reference';form['selection']='not_selected'
+            continue
         for short,long,source in [*supplied,*definitions]:
             # Preserve case: US/us and IT/it are not automatically equivalent.
             if raw==short:candidates.append({'text':long,'kind':'expansion','source':source})
@@ -157,7 +169,7 @@ def analyze_characters(text, *, known_words=(), expansions=()):
         form['candidate_set_complete']=len(candidates)<=MAX_CANDIDATES and known_complete and expansions_complete and (query_complete or comparison in known)
         form['selection']='not_selected'
         if candidates:form['meaning_status']='alternatives_require_context'
-    return {'schema':'ina.character_language/V1','token_namespace':'unicode_codepoint',
+    return {'opaque_references':links,'schema':'ina.character_language/V1','token_namespace':'unicode_codepoint',
             'offset_unit':'unicode_codepoint','unicode_database_version':unicodedata.unidata_version,
             'source_prefix':surface,'source_length':len(text),'character_tokens':[ord(c) for c in surface],
             'character_categories':[unicodedata.category(c) for c in surface],

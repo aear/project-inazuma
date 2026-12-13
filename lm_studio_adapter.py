@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from conversation_surface import lexical_surface
 from experience_logger import ExperienceLogger
 from language_processing import (
     describe_word_grounding,
@@ -82,7 +83,7 @@ _COMMUNICATION_CONTINUITY_TERMS = {
 
 
 def is_explicit_grounding_request(text: str) -> bool:
-    tokens = {token.lower() for token in re.findall(r"[A-Za-z']+", str(text))}
+    tokens = {token.lower() for token in re.findall(r"[A-Za-z']+", lexical_surface(str(text)))}
     return bool(tokens & _EXPLICIT_GROUNDING_TERMS)
 
 
@@ -90,7 +91,7 @@ def grounding_subjects(text: str, vocabulary: Dict[str, str], *, child: str) -> 
     """Return lexical subjects, never grammatical/deictic retrieval routes."""
     subjects = []
     child_name = str(child or "").casefold()
-    for word in (token.lower() for token in re.findall(r"[A-Za-z']+", str(text))):
+    for word in (token.lower() for token in re.findall(r"[A-Za-z']+", lexical_surface(str(text)))):
         if word in _STOPWORDS or word in DISCOURSE_TERMS or word == child_name:
             continue
         if word in vocabulary and word not in subjects:
@@ -624,7 +625,7 @@ class LMStudioAdapter:
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
-        return [token.lower() for token in re.findall(r"[A-Za-z']+", text)]
+        return [token.lower() for token in re.findall(r"[A-Za-z']+", lexical_surface(text))]
 
 
 class _RequestHandler(BaseHTTPRequestHandler):

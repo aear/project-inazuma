@@ -65,6 +65,26 @@ def capability_catalog() -> dict[str, Any]:
             },
         },
         "commands": {
+            "intention_record": {
+                "arguments": ["kind (goal, task, decision)", "text", "state? (open, deferred, completed, withdrawn)", "references?"],
+                "scope": "own chosen durable record; native or English; no adoption from incoming text, private thought capture or action scheduling",
+                "automatic_trigger": False,
+            },
+            "intention_revise": {
+                "arguments": ["record_id", "expected_revision", "text?", "state?", "references?"],
+                "scope": "append a chosen revision; preserve originals; completion/withdrawal/defer/reopen never obligate action",
+                "automatic_trigger": False,
+            },
+            "intention_read": {
+                "arguments": ["record_id", "after_revision?", "limit? (1..16)"],
+                "scope": "retrieve one chosen record and bounded revision history; no public delivery",
+                "automatic_trigger": False,
+            },
+            "intention_list": {
+                "arguments": ["states?", "kind?", "after?", "limit? (1..16)"],
+                "scope": "indexed metadata page only; no inferred commitment or automatic resumption",
+                "automatic_trigger": False,
+            },
             "discord_history_options": {
                 "arguments": [], "scope": "optional consent-filtered reading opportunity; no read or adoption",
                 "automatic_trigger": False,
@@ -144,6 +164,11 @@ def capability_catalog() -> dict[str, Any]:
                 "arguments": ["relative_path"],
                 "scope": "one non-private Python file on read-only code drive; no scan or execution",
                 "follow_up": "chosen experiment_create/run/judge for bounded reproduction; work_report_write for findings",
+            },
+            "local_media_options": {
+                "arguments": ["title", "directory? (music drive relative)", "source_url? (opaque provenance)"],
+                "scope": "bounded local MP4/WAV filename and song-folder matching; no network, playback or automatic learning",
+                "authority": "process-local voluntary action capability", "automatic_trigger": False,
             },
             "image_reference_options": {
                 "arguments": ["drive? (music, images, ina_hdd)", "directory?", "limit? (1..128)"],
@@ -289,8 +314,29 @@ def execute_personal_tool_command(
     action = str(command.get("action") or "").strip().lower()
     verify_code_command(command)
     command_id = str(command.get("id") or "")[:160]
-    fs, personal = _paths(child, root, cfg)
-    if action == "language_path_status":
+    if action.startswith("intention_") and (not isinstance(child,str) or child in {"",".",".."} or "/" in child or "\\" in child):
+        raise ValueError("one child path component required")
+    if action == "local_media_options":
+        fs = VirtualFileSystem(configured_drives(cfg, child, project_root=root))
+        personal = fs.drives["ina_hdd"].root
+    else:
+        fs, personal = _paths(child, root, cfg)
+    if action.startswith("intention_"):
+        from prospective_memory import ProspectiveMemory
+        from instruction_authority import LOCAL_VOLUNTARY_CODE_AUTHORITY
+        store=ProspectiveMemory(root/"AI_Children"/child/"memory")
+        if action=="intention_record":
+            value=store.record(kind=command.get("kind"),text=command.get("text"),state=command.get("state","open"),
+                references=command.get("references",()),request_id=command_id or None,code_authority=LOCAL_VOLUNTARY_CODE_AUTHORITY)
+        elif action=="intention_revise":
+            value=store.revise(command.get("record_id"),expected_revision=command.get("expected_revision"),text=command.get("text"),
+                state=command.get("state"),references=command.get("references"),request_id=command_id or None,code_authority=LOCAL_VOLUNTARY_CODE_AUTHORITY)
+        elif action=="intention_read":
+            value=store.read(command.get("record_id"),after_revision=command.get("after_revision",0),limit=command.get("limit",8),code_authority=LOCAL_VOLUNTARY_CODE_AUTHORITY)
+        elif action=="intention_list":
+            value=store.references(states=command.get("states",("open","deferred")),kind=command.get("kind"),after=command.get("after",0),limit=command.get("limit",8))
+        else:raise ValueError("unknown intention action")
+    elif action == "language_path_status":
         if not isinstance(child, str) or child in {"", ".", ".."} or "/" in child or "\\" in child:
             raise ValueError("one child path component required")
         from language_path_status import inspect_language_paths
@@ -363,6 +409,9 @@ def execute_personal_tool_command(
             value = inspect_code_file(fs, command.get("relative_path"))
         else:
             value = inspect_python_source(command.get("code"), source_reference=command.get("source_reference") or "")
+    elif action == "local_media_options":
+        from local_media_reference import local_media_options
+        value = local_media_options(fs, command.get("title"), directory=command.get("directory", ""), source_url=command.get("source_url"))
     elif action == "image_reference_options":
         from drawing_reference import reference_filesystem, reference_options
         value = reference_options(reference_filesystem(cfg,child,project_root=root), command.get("drive", "music"), command.get("directory", ""), limit=command.get("limit", 64))

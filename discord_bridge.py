@@ -1401,7 +1401,8 @@ def get_chat_adapter():
 
 
 def _extract_tokens(text: str):
-    return [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", text or "")]
+    from conversation_surface import lexical_surface
+    return [tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", lexical_surface(text or ""))]
 
 
 def _clean_content_type(content_type):

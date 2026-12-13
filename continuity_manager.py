@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -226,6 +227,16 @@ class ContinuityManager:
         return status
 
     def load_minimum_boot_core(self) -> Dict[str, object]:
+        """Load fragment anchors plus optional chosen-record references, never actions."""
+        from prospective_memory import ProspectiveMemory
+        core=self._load_fragment_boot_core()
+        try:
+            recorded=ProspectiveMemory(self.memory_root).references(limit=8)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            recorded={"status":"unavailable","records":[],"reason":type(exc).__name__,"execution_required":False}
+        return {**core,"recorded_intentions":recorded,"automatic_resumption":False}
+
+    def _load_fragment_boot_core(self) -> Dict[str, object]:
         """Load the bounded boot snapshot without walking the fragment tree."""
         try:
             with self.core_path.open("r", encoding="utf-8") as handle:

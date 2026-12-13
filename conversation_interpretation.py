@@ -78,6 +78,9 @@ def interpret_utterance(text, *, discourse=None, source_reference='', mode='conv
         row['asserted_by'] = speaker['id']
         row['truth_certified'] = False
     question = question_context(text)
+    from conversation_surface import evaluation_request,opaque_links
+    evaluation=evaluation_request(text,frame)
+    links=opaque_links(text)
     routes = retrieval_routes(frame)
     unresolved = [r for r in routes if r['status'] != 'resolved'][:16]
     known_routes = {r['surface'].casefold() for r in routes}
@@ -89,7 +92,7 @@ def interpret_utterance(text, *, discourse=None, source_reference='', mode='conv
     has_predicate = any(e.get('predicate') for e in events)
     alternatives = []
     if question.get('answer_invitation'):
-        alternatives.append({'kind': 'information_question', 'basis': question.get('kind'), 'selected': False})
+        alternatives.append({'kind': 'personal_evaluation_request' if evaluation else 'information_question', 'basis': question.get('kind'), 'selected': False})
         # A modal question may ask ability or make a request; grammar alone does
         # not establish compliance, consent, preference or intended action.
         if re.match(r'^\s*(?:can|could|would|will)\s+you\b', surface, re.I):
@@ -98,7 +101,7 @@ def interpret_utterance(text, *, discourse=None, source_reference='', mode='conv
         alternatives.append({'kind': 'attributed_assertion', 'basis': 'parsed_clause', 'selected': False})
     targets = [{'kind': 'referent', 'surface': r['surface'],
                 'alternatives': r['referents'], 'evidence': base['source_reference']} for r in unresolved]
-    if surface.strip() and not has_predicate:
+    if surface.strip() and not has_predicate and evaluation is None:
         targets.append({'kind': 'unresolved_construction', 'evidence': base['source_reference']})
     complete = not event.get('incomplete')
     quoted_only = bool(spans) and not re.search(r'\w', surface)
@@ -109,10 +112,11 @@ def interpret_utterance(text, *, discourse=None, source_reference='', mode='conv
         event['incomplete'] = True; complete = False
         targets.append({'kind': 'quotation_scope', 'evidence': base['source_reference'],
                         'spans': [q['span'] for q in spans]})
-    status = ('quoted_material_only' if quoted_only else 'needs_clarification' if unresolved or not has_predicate or spans
+    status = ('personal_evaluation_requested' if evaluation is not None else 'quoted_material_only' if quoted_only else 'needs_clarification' if unresolved or not has_predicate or spans
               else 'alternatives_retained' if len(alternatives) > 1 else 'interpreted_attributed_content')
     return {**base, 'status': status, 'mode': mode, 'source_text': text,
             'interpreted_surface': surface, 'quote_spans': spans, 'complete': complete,
+            'evaluation_request':evaluation,'opaque_references':links,
             'speaker': speaker, 'addressee': addressee, 'semantic_event': deepcopy(event),
             'native_intent': build_native_intent(event), 'question': question,
             'alternatives': alternatives[:8], 'unresolved_referents': unresolved,
@@ -124,7 +128,13 @@ def interpretation_summary(record):
     keys = ('schema', 'status', 'source_reference', 'speaker', 'addressee',
             'alternatives', 'unresolved_referents', 'clarification_targets',
             'instruction_authority', 'truth_certified', 'speaker_motive_certified',
-            'willingness_inferred', 'complete')
+            'willingness_inferred', 'complete', 'evaluation_request', 'opaque_references')
     result = {k: deepcopy(record[k]) for k in keys if k in record}
+    evaluation=result.get('evaluation_request')
+    if isinstance(evaluation,dict):evaluation.pop('topic_surface',None)
+    links=result.get('opaque_references')
+    if isinstance(links,dict):
+        for reference in links.get('references',[]):reference.pop('surface',None)
+
     result['events'] = deepcopy((record.get('semantic_event') or {}).get('events', [])[:8])
     return result
