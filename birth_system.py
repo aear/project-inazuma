@@ -142,6 +142,7 @@ def load_continuity_boot_core(child):
         "requires_fragment_scan_on_boot": False,
         "recorded_intentions_status": (core.get("recorded_intentions") or {}).get("status", "unavailable"),
         "recorded_intentions_are_metadata_only": True,
+        "recorded_development_status": (core.get("recorded_development") or {}).get("status","unavailable"),
         "automatic_resumption": False,
     }
     update_inastate("continuity_boot_core", core)

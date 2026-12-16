@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 DISCORD_MODULES = ("discord", "discord.sinks", "numpy", "aiohttp", "audioop", "nacl", "davey")
+YOUTUBE_MODULES = ("google.auth", "google_auth_oauthlib.flow", "requests")
 GUI_MODULES = ("numpy", "tkinter", "PIL", "cv2", "PyQt5.QtWidgets", "pydub", "audioop")
 _PROBE = '''import importlib,json,sys
 errors=[]
@@ -27,6 +28,9 @@ def project_python(root: Path, *, service: str | None = None) -> str:
     """
     relative = "Scripts/python.exe" if os.name == "nt" else "bin/python"
     legacy = root / "venv" / relative
+    youtube = root / ".runtime" / "youtube315"
+    if service == "youtube_bridge" and (youtube / ".ina-ready").is_file():
+        return str(youtube / relative)
     if service == "discord_bridge":
         return str(legacy)
     core = root / ".runtime" / "core315"

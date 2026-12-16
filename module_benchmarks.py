@@ -2656,9 +2656,34 @@ _HISTORY_BACKED_MODULES = {
 
 
 _REGISTRY = {
+    "youtube_comments": (
+        ModuleVersion("youtube_comments", "V1", "Isolated comments evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V1","comments")),
+        ModuleVersion("youtube_comments", "V2", "Isolated comments evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V2","comments")),
+    ),
+    "youtube_connection": (
+        ModuleVersion("youtube_connection", "V1", "Isolated connection evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V1","connection")),
+        ModuleVersion("youtube_connection", "V2", "Isolated connection evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V2","connection")),
+    ),
+    "shared_comms_transport": (
+        ModuleVersion("shared_comms_transport", "V1", "Isolated transport evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V1","transport")),
+        ModuleVersion("shared_comms_transport", "V2", "Isolated transport evidence", lambda: __import__("benchmarks.benchmark_youtube", fromlist=["assess"]).assess("V2","transport")),
+    ),
+
     'language_links_evaluation': (
         ModuleVersion('language_links_evaluation', 'V1', 'Pinned lexical links and unsupported opinion questions', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["language"]).language("V1")),
         ModuleVersion('language_links_evaluation', 'V2', 'Opaque references and personal-evaluation structure', lambda: __import__("benchmarks.benchmark_recorded_intentions_language", fromlist=["language"]).language("V2")),
+    ),
+    'local_media_playback': (
+        ModuleVersion('local_media_playback', 'V1', 'Pinned historical behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["playback"]).playback("V1")),
+        ModuleVersion('local_media_playback', 'V2', 'Chosen bounded candidate behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["playback"]).playback("V2")),
+    ),
+    'recorded_development': (
+        ModuleVersion('recorded_development', 'V1', 'Pinned historical behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["development"]).development("V1")),
+        ModuleVersion('recorded_development', 'V2', 'Chosen bounded candidate behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["development"]).development("V2")),
+    ),
+    'language_experience_questions': (
+        ModuleVersion('language_experience_questions', 'V1', 'Pinned historical behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["language"]).language("V1")),
+        ModuleVersion('language_experience_questions', 'V2', 'Chosen bounded candidate behavior', lambda: __import__("benchmarks.benchmark_playback_development_language", fromlist=["language"]).language("V2")),
     ),
     'local_media_references': (
         ModuleVersion('local_media_references', 'V1', 'Pinned catalog without title matching', lambda: __import__("benchmarks.benchmark_local_media_reference", fromlist=["assess"]).assess("V1")),
@@ -3041,7 +3066,7 @@ def benchmark_module(module: str, versions: tuple[str, ...] | None = None) -> tu
                 "a31f1323ee4bb589d0ca0bf02aea87201b69cd21"
                 if spec.module in {"english_review", "work_reports"} and spec.version == "V1" else
                 str(outcome["baseline_revision"])
-                if spec.module in {"local_media_references", "language_links_evaluation", "prospective_memory", "prospective_memory_monitor", "desktop_ipc_ownership", "benchmark_measurement_receipts", "guided_decision_streams", "desktop_socket_paths", "language_aspect", "continuity_recovery_capsule", "review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
+                if spec.module in {"youtube_comments", "youtube_connection", "shared_comms_transport", "local_media_playback", "recorded_development", "language_experience_questions", "local_media_references", "language_links_evaluation", "prospective_memory", "prospective_memory_monitor", "desktop_ipc_ownership", "benchmark_measurement_receipts", "guided_decision_streams", "desktop_socket_paths", "language_aspect", "continuity_recovery_capsule", "review_efficiency", "memory_maintenance_tools", "language_referent_learning", "speech_bridge", "language_transfer_limits", "social_english", "discord_social_english", "discord_storage", "social_storage", "response_language_policy", "character_language", "self_name_reference", "english_workbench", "ml_cognition_reliability", "conversation_questions", "conversation_grounding", "response_passes", "symbol_vocab_projection", "runtime_startup", "python_runtime_split", "private_thinking", "private_reasoning", "discord_history_consent", "conversation_interpretation", "history_exploration", "conversation_delivery_fidelity", "drawing_fidelity", "world_geometry_fidelity", "drawing_references", "memory_consolidation_navigation", "desktop_responsiveness", "language_location_questions", "comms_question_repair", "linguistic_forms", "continuity_witness_reliability", "conversation_repair_specificity"} and spec.version == "V1" else
                 resolve_revision(TRANSFORMER_V1_REVISION)
                 if spec.module in _HISTORY_BACKED_MODULES and spec.version == "V1"
                 else "working-tree"

@@ -13,7 +13,7 @@ from instruction_authority import LOCAL_VOLUNTARY_CODE_AUTHORITY,InstructionAuth
 
 APPLICATION_ID=0x494E4150
 VERSION=1
-KINDS={'goal','task','decision'}
+KINDS={'goal','task','decision','reasoning_tendency'}
 STATES={'open','deferred','completed','withdrawn'}
 MAX_TEXT_BYTES=8192
 MAX_PAGES=16384 # 64 MiB with 4096-byte pages; no automatic pruning.
@@ -184,7 +184,7 @@ class ProspectiveMemory:
             if db is None:return {'status':'unavailable','records':[],'more':False,'next_cursor':after,'execution_required':False}
             rows=[]
             for selected_state in dict.fromkeys(states):
-                query='SELECT seq,substr(id,1,161),substr(kind,1,16),substr(state,1,16),CAST(revision AS INTEGER) FROM records WHERE state=? AND seq>?'
+                query='SELECT seq,substr(id,1,161),substr(kind,1,32),substr(state,1,16),CAST(revision AS INTEGER) FROM records WHERE state=? AND seq>?'
                 args=[selected_state,after]
                 if kind is not None:query+=' AND kind=?';args.append(kind)
                 query+=' ORDER BY seq LIMIT ?';args.append(limit+1)
@@ -196,3 +196,35 @@ class ProspectiveMemory:
             return {'status':'available','records':[{'id':r[1],'kind':r[2],'state':r[3],'revision':r[4]} for r in page],
                     'more':len(rows)>limit,'next_cursor':page[-1][0] if page else after,'execution_required':False,
                     'coverage':'bounded_metadata_page; not a completeness or reasoning-tendency score'}
+
+
+    def developmental_references(self, *, limit=8):
+        """One consistent metadata-only transaction across goals and tendencies.
+
+        Includes closed records so deliberate completion is not mistaken for loss.
+        Chosen text and private thought traces are never queried here.
+        """
+        if type(limit) is not int or not 1<=limit<=16:raise ValueError('developmental reference page budget')
+        result={'schema':'ina.recorded_development/V1','status':'unavailable','dimensions':{},
+                'metadata_only':True,'automatic_resumption':False,'behavioral_continuity':'not_assessed'}
+        kinds={'active_goals':('goal','task'),'reasoning_tendencies':('reasoning_tendency',)}
+        with self._connect() as db:
+            if db is None:return result
+            db.execute('BEGIN')
+            for dimension,selected in kinds.items():
+                records=[];complete=True
+                for kind in selected:
+                    rows=[]
+                    for state in sorted(STATES):
+                        rows.extend(db.execute('SELECT seq,substr(id,1,161),substr(kind,1,32),substr(state,1,16),CAST(revision AS INTEGER) FROM records WHERE state=? AND kind=? ORDER BY seq LIMIT ?', (state,kind,limit+1)).fetchall())
+                    rows.sort(key=lambda row:row[0])
+                    if len(rows)>limit:complete=False
+                    for row in rows[:limit]:
+                        _id(row[1]);_label(row[2],KINDS);_label(row[3],STATES)
+                        if row[4]<1:raise ValueError('invalid developmental record revision')
+                        records.append({'id':row[1],'kind':row[2],'state':row[3],'revision':row[4]})
+                result['dimensions'][dimension]={'records':records,'complete':complete,
+                    'scope':'bounded metadata prefix by kind, including closed records'}
+            db.rollback()
+        result['status']='available'
+        return result

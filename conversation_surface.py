@@ -35,18 +35,28 @@ def evaluation_request(text,discourse=None):
     if not isinstance(text,str) or not 1<=len(text)<=512:return None
     question=question_context(text)
     if not question['complete'] or not question['answer_invitation']:return None
-    visible=_QUOTED.sub(lambda m:' '*len(m.group()),text).strip().replace('’',"'").replace('？','?')
+    visible=text.strip().replace('’',"'").replace('？','?')
     patterns=[
         (r"what(?: is|'s) your (opinion|view|thoughts) (?:on|about) (.{1,160})\?",'evaluation'),
         (r"(?:do )?you have an (opinion|view) (?:on|about) (.{1,160})\?",'evaluation_availability'),
-        (r"what do you (think) (?:of|about) (.{1,160})\?",'evaluation'),
+        (r"what (?:do|did) you (think) (?:of|about) (.{1,160})\?",'evaluation'),
         (r"how do you (feel) about (.{1,160})\?",'affective_evaluation'),
+        (r"(?:do|did) you (like|enjoy|prefer) (.{1,160})\?",'preference_evaluation'),
+        (r"have you (?:ever )?(watched|heard|read|listened to) (.{1,160})\?",'experience_availability'),
+        (r"did you (watch|hear|read|listen to) (.{1,160})\?",'experience_availability'),
     ]
     match=None;kind=None
     for pattern,candidate_kind in patterns:
         match=re.fullmatch(pattern,visible,re.I)
         if match:kind=candidate_kind;break
-    if not match or re.search(r'[?;\n]|\b(?:if|unless|whether)\b',match.group(2),re.I):return None
+    if not match:return None
+    topic=match.group(2)
+    quoted_topic=_QUOTED.fullmatch(topic)
+    # A quoted title is a label inside the direct question, never executable text.
+    # Reject quotations in the question frame and unmatched/embedded quote scope.
+    if _QUOTED.search(visible[:match.start(2)]) or (not quoted_topic and re.search(r'["“”`\n]|(?<!\w)[\x27‘]',topic)):
+        return None
+    if re.search(r'[?;\n]|\b(?:if|unless|whether)\b',topic,re.I):return None
     frame=discourse if isinstance(discourse,Mapping) else {}
     owner=frame.get('addressee') or {};self_entity=frame.get('self') or {}
     owner=owner if isinstance(owner,Mapping) else {};self_entity=self_entity if isinstance(self_entity,Mapping) else {}
@@ -58,6 +68,6 @@ def evaluation_request(text,discourse=None):
             'topic_source_span':[offset+match.start(2),offset+match.end(2)],
             'owner_id':identifier if owner_resolved else None,'owner_is_self':bool(is_self),
             'owner_resolution':'authoritative_frame' if owner_resolved else 'unresolved',
-            'topic_grounding':'not_assessed','opinion_available':'not_assessed',
+            'topic_kind':'quoted_label' if quoted_topic else 'surface_reference','experience_available':'not_assessed','topic_grounding':'not_assessed','opinion_available':'not_assessed',
             'opinion_inferred':False,'private_thoughts_read':False,'automatic_expression':False,
             'automatic_learning':False,'outward_text':None,'choices':['consider','respond_if_chosen','clarify','defer','silence']}

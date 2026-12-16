@@ -20,7 +20,7 @@ from gui_hook import log_to_statusbox
 from io_utils import atomic_write_json
 from runtime_lifecycle import stop_runtime_services
 from safe_popen import safe_popen
-from runtime_environment import check_environment, environment_message, DISCORD_MODULES, project_python, python_environment
+from runtime_environment import check_environment, environment_message, DISCORD_MODULES, YOUTUBE_MODULES, project_python, python_environment
 
 try:
     import fcntl
@@ -31,6 +31,7 @@ except Exception:  # pragma: no cover - Linux runtime has fcntl
 SERVICE_COMMANDS = {
     "world_server": [sys.executable, "world_server.py"],
     "discord_bridge": [sys.executable, "discord_bridge.py"],
+    "youtube_bridge": [sys.executable, "youtube_bridge.py"],
     "virtual_workspace": [sys.executable, "virtual_workspace.py"],
 }
 SERVICE_SIGNALS = {
@@ -38,6 +39,8 @@ SERVICE_SIGNALS = {
     "discord_bridge": getattr(signal, "SIGUSR2", signal.SIGTERM),
     "virtual_workspace": getattr(signal, "SIGHUP", signal.SIGTERM),
 }
+YOUTUBE_RESTART_SIGNAL=getattr(signal,"SIGRTMIN",None)
+if YOUTUBE_RESTART_SIGNAL is not None:SERVICE_SIGNALS["youtube_bridge"]=YOUTUBE_RESTART_SIGNAL
 _START_LOCK = threading.Lock()
 
 
@@ -173,6 +176,11 @@ def shutdown_runtime_service_supervisor(
 
 
 class RuntimeServiceSupervisor:
+    @staticmethod
+    def youtube_enabled(config):
+        raw=config.get('youtube') if isinstance(config,dict) else None
+        return isinstance(raw,dict) and raw.get('enabled') is True
+
     def __init__(self, child: str) -> None:
         self.child = str(child)
         self.project_root = Path(__file__).resolve().parent
@@ -196,6 +204,7 @@ class RuntimeServiceSupervisor:
         self.enabled = {
             "world_server": bool(policy.get("world_server_enabled", True)),
             "discord_bridge": bool(policy.get("discord_bridge_enabled", True)),
+            "youtube_bridge": self.youtube_enabled(cfg),
             "virtual_workspace": bool(policy.get("virtual_workspace_enabled", True)),
         }
         discord_cfg = cfg.get("discord") if isinstance(cfg, dict) else None
@@ -225,6 +234,8 @@ class RuntimeServiceSupervisor:
         self.events.put(("exit", name, {"process": process, "returncode": int(returncode)}))
 
     def _launch(self, name: str) -> None:
+        if name=='youtube_bridge':
+            self.enabled[name]=self.youtube_enabled(load_config(self.project_root,force_reload=True))
         self.timers.pop(name, None)
         if self.stopping:
             return
@@ -236,10 +247,10 @@ class RuntimeServiceSupervisor:
             return
         command = list(SERVICE_COMMANDS[name])
         command[0] = project_python(self.project_root, service=name)
-        if name == "virtual_workspace":
+        if name in {"virtual_workspace", "youtube_bridge"}:
             command.extend(["--child", self.child])
-        if name == "discord_bridge":
-            report = check_environment(command[0], DISCORD_MODULES)
+        if name in {"discord_bridge", "youtube_bridge"}:
+            report = check_environment(command[0], DISCORD_MODULES if name=="discord_bridge" else YOUTUBE_MODULES)
             if not report.get("ok"):
                 message = environment_message(report)
                 self._service_state(name, status="blocked_environment", pid=None, last_error=message)
@@ -286,6 +297,8 @@ class RuntimeServiceSupervisor:
         timer.start()
 
     def _restart(self, name: str) -> None:
+        if name=='youtube_bridge':
+            self.enabled[name]=self.youtube_enabled(load_config(self.project_root,force_reload=True))
         if not self.enabled.get(name, False):
             self._service_state(name, status="disabled", pid=None)
             return
@@ -423,6 +436,7 @@ def main() -> None:
         signal.signal(signal.SIGUSR1, lambda *_args: supervisor.request_restart("world_server"))
     if hasattr(signal, "SIGUSR2"):
         signal.signal(signal.SIGUSR2, lambda *_args: supervisor.request_restart("discord_bridge"))
+        if YOUTUBE_RESTART_SIGNAL is not None:signal.signal(YOUTUBE_RESTART_SIGNAL, lambda *_args: supervisor.request_restart("youtube_bridge"))
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, lambda *_args: supervisor.request_restart("virtual_workspace"))
     supervisor.run()

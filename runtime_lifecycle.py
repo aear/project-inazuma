@@ -7,7 +7,7 @@ from typing import Any, Dict, Iterable, Optional, Sequence
 from ina_process import psutil
 
 
-RUNTIME_SERVICE_SCRIPTS = frozenset({"discord_bridge.py", "world_server.py", "runtime_services.py", "virtual_workspace.py", "virtual_workspace_viewer.py"})
+RUNTIME_SERVICE_SCRIPTS = frozenset({"discord_bridge.py", "youtube_bridge.py", "world_server.py", "runtime_services.py", "virtual_workspace.py", "virtual_workspace_viewer.py"})
 
 CORE_RUNTIME_SCRIPTS = frozenset({
     "model_manager.py",

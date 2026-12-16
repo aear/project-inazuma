@@ -247,6 +247,17 @@ def _continuity() -> tuple[list[tuple[str, str]], list[tuple[str, str, str, str,
         'recorded intentions · '+str(recorded.get('status','unavailable')), '—',
         json.dumps(recorded,indent=2,default=str)))
 
+    try:
+        developmental=ProspectiveMemory(base).developmental_references()
+    except Exception as exc:
+        developmental={"status":"unavailable","dimensions":{},"reason":type(exc).__name__}
+    for dimension,label in (("active_goals","Recorded goal / task continuity"),("reasoning_tendencies","Recorded reasoning tendencies")):
+        page=developmental.get("dimensions",{}).get(dimension,{})
+        observed=0
+        for _ in page.get("records",[]):observed+=1
+        rows.append((label,f"{observed} references in bounded page"+(' · more available' if page.get("complete") is False else ''),
+            "chosen journal · "+developmental.get("status","unavailable"),'—',json.dumps(page,indent=2,default=str)))
+
     cards = [
         ('Overall', _continuity_percent(overall)),
         ('Change', _continuity_delta(overall_delta)),

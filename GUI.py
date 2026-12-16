@@ -2176,6 +2176,11 @@ _action_button(tools_frame, 'Restart desktop', lambda: restart_runtime_service('
 _action_button(tools_frame, 'Restart world', lambda: restart_runtime_service('world_server'), 2, 1)
 _action_button(tools_frame, 'Restart Discord', lambda: restart_runtime_service('discord_bridge'), 2, 2)
 _action_button(tools_frame, 'Subsystems', open_subsystem_window, 3, 2)
+def open_youtube_connection():
+    from youtube_setup_window import open_youtube_setup
+    open_youtube_setup(root,child=load_config().get('current_child','Inazuma_Yagami'),project_root=Path(__file__).resolve().parent)
+_action_button(tools_frame, 'YouTube connection', open_youtube_connection, 4, 1)
+_action_button(tools_frame, 'Restart YouTube', lambda: restart_runtime_service('youtube_bridge'), 4, 2)
 if config.get('is_root', False):
     _action_button(tools_frame, 'Pretrain', pretrain_mode, 1, 2)
     _action_button(tools_frame, 'EEG', open_eeg_view, 4, 0)

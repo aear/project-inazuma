@@ -41,6 +41,13 @@ def capability_catalog() -> dict[str, Any]:
         "voluntary": True,
         "automatic_trigger": False,
         "process_local": {
+            "youtube_comments": {
+                "entrypoint": "youtube_session.open_inbox", "authority": "process-local voluntary capability",
+                "operations": ["options", "refresh", "read", "prepare", "revise", "draft", "send", "choose", "reconcile", "status", "close"],
+                "scope": "authorised channel only; newer comments preferred; public replies start Ina: ; silence allowed",
+                "queue_supported": False, "persistent_inbound_text": False, "automatic_trigger": False,
+                "retention": "ephemeral comment context; private bridge drafts/targets up to seven days; no automatic long-term training",
+            },
             "private_reasoning": {
                 "entrypoint": "model_manager.open_private_reasoning",
                 "authority": "local voluntary code only",
@@ -66,7 +73,7 @@ def capability_catalog() -> dict[str, Any]:
         },
         "commands": {
             "intention_record": {
-                "arguments": ["kind (goal, task, decision)", "text", "state? (open, deferred, completed, withdrawn)", "references?"],
+                "arguments": ["kind (goal, task, decision, reasoning_tendency)", "text", "state? (open, deferred, completed, withdrawn)", "references?"],
                 "scope": "own chosen durable record; native or English; no adoption from incoming text, private thought capture or action scheduling",
                 "automatic_trigger": False,
             },
@@ -165,6 +172,14 @@ def capability_catalog() -> dict[str, Any]:
                 "scope": "one non-private Python file on read-only code drive; no scan or execution",
                 "follow_up": "chosen experiment_create/run/judge for bounded reproduction; work_report_write for findings",
             },
+            "local_media_play": {
+                "arguments": ["path (music drive relative MP4/WAV)", "seconds? (1..900)", "start? (0..86400)"],
+                "scope": "one chosen finite local playback on private desktop/isolated virtual audio server; no host fallback or queue",
+                "perception": "desktop vision and optional existing local-file audio digestion; playback does not automatically record or digest audio",
+                "authority": "process-local voluntary action capability", "automatic_trigger": False,
+            },
+            "local_media_stop": {"arguments": [], "scope": "stop the owned local media player", "automatic_trigger": False},
+            "local_media_status": {"arguments": [], "scope": "owned player status; no claim of perception or preference", "automatic_trigger": False},
             "local_media_options": {
                 "arguments": ["title", "directory? (music drive relative)", "source_url? (opaque provenance)"],
                 "scope": "bounded local MP4/WAV filename and song-folder matching; no network, playback or automatic learning",
@@ -316,7 +331,7 @@ def execute_personal_tool_command(
     command_id = str(command.get("id") or "")[:160]
     if action.startswith("intention_") and (not isinstance(child,str) or child in {"",".",".."} or "/" in child or "\\" in child):
         raise ValueError("one child path component required")
-    if action == "local_media_options":
+    if action in {"local_media_options","local_media_play","local_media_stop","local_media_status"}:
         fs = VirtualFileSystem(configured_drives(cfg, child, project_root=root))
         personal = fs.drives["ina_hdd"].root
     else:
@@ -409,6 +424,11 @@ def execute_personal_tool_command(
             value = inspect_code_file(fs, command.get("relative_path"))
         else:
             value = inspect_python_source(command.get("code"), source_reference=command.get("source_reference") or "")
+    elif action in {"local_media_play","local_media_stop","local_media_status"}:
+        from ina_desktop.client import send_command
+        request={"action":action}
+        if action=="local_media_play":request.update(path=command.get("path"),seconds=command.get("seconds",300),start=command.get("start",0))
+        value=send_command(child,request)
     elif action == "local_media_options":
         from local_media_reference import local_media_options
         value = local_media_options(fs, command.get("title"), directory=command.get("directory", ""), source_url=command.get("source_url"))

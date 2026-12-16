@@ -43,3 +43,7 @@ passed on the bridge interpreter. The explicitly versioned
 Historical V1 is `not_available`, because the pinned catalog lacks this matcher;
 existing browsing is not scored as a failed matching capability. Measurements do
 not establish Ina's comprehension, preferences, adoption or live playback.
+
+## 16 December update
+
+Optional fixed local playback is now supplied separately. See [the playback and developmental-record guide](local_playback_and_recorded_development_2026-12-16.md) for choices, limits and validation. Filename discovery itself still does not start playback.

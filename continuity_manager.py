@@ -219,7 +219,12 @@ class ContinuityManager:
         else:
             status["dimensions"] = self._baseline_dimensions(current_fp)
 
-        core = self._build_minimum_boot_core(current_fp, status)
+        from recorded_development import attach_recorded_development, compare_recorded_development
+        recorded=self._recorded_development()
+        prior_recorded=load_json_dict(self.memory_root/'continuity'/'recorded_development.json')
+        status['recorded_development']=compare_recorded_development(prior_recorded,recorded)
+        core = attach_recorded_development(self._build_minimum_boot_core(current_fp, status),recorded)
+        atomic_write_json(self.memory_root/'continuity'/'recorded_development.json',recorded,indent=2)
         self._save_core_map(core)
         status["minimum_boot"] = self._core_status_summary(core)
         self._persist_continuity_map(status)
@@ -234,7 +239,15 @@ class ContinuityManager:
             recorded=ProspectiveMemory(self.memory_root).references(limit=8)
         except (OSError, ValueError, sqlite3.Error) as exc:
             recorded={"status":"unavailable","records":[],"reason":type(exc).__name__,"execution_required":False}
-        return {**core,"recorded_intentions":recorded,"automatic_resumption":False}
+        from recorded_development import attach_recorded_development
+        return {**attach_recorded_development(core,self._recorded_development()),"recorded_intentions":recorded,"automatic_resumption":False}
+
+    def _recorded_development(self):
+        from prospective_memory import ProspectiveMemory
+        try:return ProspectiveMemory(self.memory_root).developmental_references()
+        except (OSError,ValueError,sqlite3.Error) as exc:
+            return {'schema':'ina.recorded_development/V1','status':'unavailable','dimensions':{},
+                    'reason':type(exc).__name__,'metadata_only':True,'automatic_resumption':False}
 
     def _load_fragment_boot_core(self) -> Dict[str, object]:
         """Load the bounded boot snapshot without walking the fragment tree."""
@@ -786,6 +799,8 @@ class ContinuityManager:
             "ready_dimensions": len(core.get("ready_dimensions", [])) if isinstance(core.get("ready_dimensions"), list) else 0,
             "weak_dimensions": len(core.get("weak_dimensions", [])) if isinstance(core.get("weak_dimensions"), list) else 0,
             "missing_dimensions": len(core.get("missing_dimensions", [])) if isinstance(core.get("missing_dimensions"), list) else 0,
+            "journal_recoverable_dimensions":list(core.get("journal_recoverable_dimensions",[])),
+            "recovery_missing_dimensions":list(core.get("recovery_missing_dimensions",[])),
             "path": "continuity/continuity_core_map.json",
         }
 
@@ -809,6 +824,7 @@ class ContinuityManager:
             "evidence_coverage": status.get("evidence_coverage", 0.0),
             "samples_considered": status.get("samples_used", 0),
             "dimensions": status.get("dimensions", {}),
+            "recorded_development":status.get("recorded_development",{}),
             "threads": list(status.get("continuity_threads", []))[:200],
         }
         try:

@@ -58,6 +58,9 @@ def workspace_control_api_payload() -> dict[str, Any]:
                 "scope": "Ina's virtual desktop only; never the host",
                 "cooldown_seconds": 300,
             },
+            {"action":"local_media_play","arguments":{"path":"music-drive-relative MP4/WAV", "seconds":"1..900", "start":"0..86400"},"scope":"one finite chosen local file; private desktop and audio bus"},
+            {"action":"local_media_stop","arguments":{},"scope":"stop the owned player"},
+            {"action":"local_media_status","arguments":{},"scope":"process/selection metadata; perception unconfirmed"},
             {"action": "open_file_explorer", "arguments": {}, "execution_policy": "launches only the fixed data-only explorer"},
         ],
         "examples": [
@@ -116,6 +119,8 @@ class VirtualWorkspaceService:
         self.server: socket.socket | None = None
         self.xvfb: subprocess.Popen | None = None
         self.desktop: X11Desktop | None = None
+        from local_media_player import LocalMediaPlayer
+        self.media_player = LocalMediaPlayer()
         self.audio: dict[str, Any] = {}
         self.display = ""
         self.last_workspace_reboot = float("-inf")
@@ -187,6 +192,18 @@ class VirtualWorkspaceService:
         if action == "status":
             return {"ok": True, **self.state, "observed_at": _now(),
                     "display_health": getattr(self.desktop, "last_health", {"status":"not_probed"})}
+        if action == "local_media_status":
+            return {"ok":True,**self.media_player.status()}
+        if action == "local_media_stop":
+            return {"ok":True,**self.media_player.stop()}
+        if action == "local_media_play":
+            if self.desktop is None:
+                return {"ok":False,"error":"private desktop/audio unavailable"}
+            from ina_desktop.files import VirtualFileSystem,configured_drives
+            def media_filesystem():
+                return VirtualFileSystem(configured_drives(load_config(),self.child,project_root=Path(__file__).resolve().parents[1]))
+            return {"ok":True,**self.media_player.request_play(media_filesystem,request.get("path"),display=self.display,
+                seconds=request.get("seconds",300),start=request.get("start",0))}
         if action == "reconnect_display":
             if self.xvfb is None or self.xvfb.poll() is not None:
                 return {"ok":False,"error":"virtual display is offline; connection-only recovery unavailable"}
@@ -284,6 +301,7 @@ class VirtualWorkspaceService:
         return {"ok": True}
 
     def _stop_workspace_devices(self) -> None:
+        self.media_player.stop(reason="workspace_stopped")
         if self.desktop is not None:
             self.desktop.close()
             self.desktop = None
@@ -337,28 +355,8 @@ class VirtualWorkspaceService:
                 self._handle_connection(connection)
 
     def _handle_connection(self, connection) -> None:
-        """One request, absolute receive deadline, bounded reply; a peer cannot own the loop."""
-        deadline=time.monotonic()+.5
-        try:
-            raw=bytearray()
-            while not raw.endswith(b"\n"):
-                remaining=deadline-time.monotonic()
-                if remaining<=0:raise TimeoutError("request deadline")
-                connection.settimeout(remaining)
-                chunk=connection.recv(min(65536,128*1024+1-len(raw)))
-                if not chunk:raise ValueError("incomplete request")
-                raw.extend(chunk)
-                if len(raw)>128*1024:raise ValueError("request budget")
-            request=json.loads(raw)
-            response=self._dispatch(request if isinstance(request,dict) else {})
-        except Exception as exc:
-            response={"ok":False,"error":type(exc).__name__}
-        try:
-            connection.settimeout(.5)
-            connection.sendall(json.dumps(response,separators=(",", ":")).encode()+b"\n")
-        except OSError:
-            # A viewer that closes/times out must not shut down Ina's display.
-            pass
+        from local_rpc import handle_json_connection
+        handle_json_connection(connection,self._dispatch)
 
     def run(self) -> int:
         try:
